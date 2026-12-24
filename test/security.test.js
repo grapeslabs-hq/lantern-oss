@@ -231,11 +231,16 @@ test('delete, a new card, shorter periods and new keys need the proof of the mas
     assert.equal((await owner.api('DELETE', `/api/contacts/${sam.id}`, { proof: wrongProof })).status, 403)
     assert.equal((await owner.api('DELETE', `/api/contacts/${sam.id}`, { proof })).status, 200)
     assert.equal(notices().at(-1), 'person_removed')
-    assert.match(mailer.sent.filter((m) => m.kind === 'person_removed').at(-1).text, /Sam was removed/)
+    const removed = mailer.sent.filter((m) => m.kind === 'person_removed').at(-1)
+    assert.match(removed.text, /Sam was removed/)
     assert.equal((await owner.api('DELETE', '/api/vault', { confirm: 'delete' })).status, 403)
     assert.equal((await owner.api('DELETE', '/api/vault', { confirm: 'delete', proof })).status, 200)
     assert.equal(notices().at(-1), 'deleted')
     assert.equal(t.db.vaultOf(OWNER.sub), null)
+    // "That wasn't me" leads to the Account page, where the password is changed; the Lantern itself only while there is one
+    for (const m of mailer.sent.filter((x) => notices().includes(x.kind))) assert.match(m.text, /Secure my account\nhttp:\/\/127\.0\.0\.1\/account(\n|$)/, m.kind)
+    assert.match(removed.text, /See what happened in Lantern\nhttp:\/\/127\.0\.0\.1\/app$/)
+    assert.doesNotMatch(mailer.sent.at(-1).text, /See what happened/)
     // none of these notices carries a key, a card or the proof
     for (const m of mailer.sent) assert.doesNotMatch(m.text, new RegExp(`${proof}|${sam.envelope.cardCode}`))
   } finally { await t.close() }

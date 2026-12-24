@@ -1,124 +1,115 @@
-// The HTML version of each email Lantern sends (server/mail.js adds it next to the plain text, so a client that shows
-// only text still gets every word). Built from the same translated paragraphs: nothing here is a sentence of its own
-// except the few labels (`mail.btn.*`, `mail.fact.*`, `mail.invite.steps`), which are in every language.
+// How Lantern's emails look: a lantern hanging above a village at night, its headline in the dark under it, and the
+// message on warm paper. The words come from email() (server/mail.js), which writes the same ones as plain text: nothing
+// here is a sentence. The document, the button and how pictures travel with a message are server/mail-frame.js.
 //
-// Email clients are not browsers: tables for layout, inline styles only, no scripts, no web fonts, no remote images
-// (no tracking, nothing to block, and an email never loads anything from anywhere). Every value that is not a
-// translation of ours (the names, the link) is escaped, and the link must be https or http.
+// Email clients are not browsers: tables and inline styles, and nothing is loaded from anywhere (the pictures are inside
+// the message), so an email never tells anyone that it was opened. Every value goes through escapeHtml and every link
+// through safeLink: names are other people's words.
+import { fileURLToPath } from 'node:url'
+import { button, createMailImages, escapeHtml, mailDocument, safeLink } from './mail-frame.js'
 
-const INK = '#1b1738'
-const PAPER = '#f4efe6'
-const GOLD = '#f5a623'
-const TONES = {
-  gold: { accent: GOLD, soft: '#fdf1d9', text: '#8a5a00' },
-  amber: { accent: GOLD, soft: '#fdf1d9', text: '#8a5a00' },
-  red: { accent: '#c93a3a', soft: '#fbe6e6', text: '#9b2222', onAccent: '#ffffff' },
-  green: { accent: '#2e9e6b', soft: '#e1f4ea', text: '#1d6a47' },
-  blue: { accent: '#4a7bd8', soft: '#e5edfb', text: '#2c52a0' },
+const NIGHT = '#14122b'
+const PAPER = '#fbf7f0'
+const INK = '#221d33'
+const MUTED = '#625b73'
+const FLAME = '#f6a43a'
+const LINE = '#e4dccd'
+const MOON = '#f7f0e3'
+const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+const SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif"
+
+/** The pictures, each drawn from the SVG file next to it. */
+export const mailImages = createMailImages(fileURLToPath(new URL('./mail-images', import.meta.url)))
+
+/**
+ * The picture of an email, and the colour it ends in, on which the headline stands. `lit`: closed and well, or a check-in is
+ * due. `low`: it will open soon. `open`: it is open. `card`: the key card of someone who was chosen. A `look` that is not
+ * here (`plain`: a notice about a change) has only the night bar with Lantern's name.
+ */
+const SCENES = { lit: '#0e0c20', low: '#0e0c20', open: '#1d1a3b', card: NIGHT }
+
+// Phones: smaller headlines, and the night touches the edges of the screen.
+const PHONE = '.night{border-radius:0!important}.title{font-size:31px!important}.head{font-size:29px!important}'
+  + '.date{font-size:15px!important}.ui-wide a{text-wrap:balance}.alarm{padding:22px 20px!important}.act{padding:18px 0 0!important}'
+
+const table = (rows, { width = '100%', style = '' } = {}) => `<table role="presentation"${width ? ` width="${width}"` : ''} cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;${style}">${rows}</table>`
+const type = ({ font = SANS, size, line, weight = 400, color = INK }) => `font-family:${font};font-size:${size}px;line-height:${line};font-weight:${weight};color:${color};`
+const p = (html, { size = 17, line = 1.6, top = 0, center = false, ...look } = {}) => `<p style="margin:${top}px 0 0;${type({ size, line, ...look })}${center ? 'text-align:center;text-wrap:balance;' : 'text-wrap:pretty;'}">${html}</p>`
+const h2 = (text, size) => `<h2 style="margin:0;${type({ font: SERIF, size, line: 1.25, weight: 600 })}">${escapeHtml(text)}</h2>`
+/** What follows the message, under a thin line. */
+const under = (html) => table(`<tr><td style="padding:26px 0 0;border-top:1px solid ${LINE};">${html}</td></tr>`, { style: 'margin:32px 0 0;' })
+
+/** Numbered steps, each number in a round night-blue badge. */
+function stepList(items) {
+  const badge = (n) => table(`<tr><td width="34" height="34" align="center" valign="middle" bgcolor="${NIGHT}" style="width:34px;height:34px;border-radius:17px;${type({ font: SERIF, size: 18, line: '34px', weight: 600, color: '#ffc861' })}">${n}</td></tr>`, { width: '' })
+  return table(items.map((text, i) => `<tr><td width="50" valign="top" style="width:50px;padding:${i ? 14 : 22}px 0 0;">${badge(i + 1)}</td>`
+    + `<td valign="top" style="padding:${i ? 18 : 26}px 0 0;">${p(escapeHtml(text), { size: 16 })}</td></tr>`).join(''))
+}
+
+/** The days that matter, on one line: what was (grey), today (the colour of the flame) and what comes next (a ring). */
+function timeline(points) {
+  const width = `${Math.floor(100 / points.length)}%`
+  const dot = { past: 'background:#b9ad97;', now: `background:${FLAME};`, next: `background:${PAPER};border:3px solid #b4621a;box-sizing:border-box;` }
+  const line = table(`<tr><td height="3" bgcolor="${LINE}" style="height:3px;font-size:0;line-height:0;">&nbsp;</td></tr>`)
+  const marks = points.map(({ when }, i) => `<td width="${width}" valign="middle">${table(
+    `<tr><td width="17" style="width:17px;"><div style="width:17px;height:17px;border-radius:9px;font-size:0;line-height:0;${dot[when]}">&nbsp;</div></td>`
+    + `<td valign="middle" style="padding:0 5px;">${i < points.length - 1 ? line : ''}</td></tr>`)}</td>`)
+  // Days and labels in rows of their own: where one day takes two lines, the labels still stand side by side.
+  const days = points.map(({ date }) => `<td class="date" valign="top" style="padding:10px 6px 0 0;${type({ font: SERIF, size: 18, line: 1.25, weight: 600 })}">${escapeHtml(date)}</td>`)
+  const labels = points.map(({ label }) => `<td valign="top" style="padding:2px 6px 0 0;${type({ size: 14, line: 1.4, color: MUTED })}">${escapeHtml(label)}</td>`)
+  return under(table(`<tr>${marks.join('')}</tr><tr>${days.join('')}</tr><tr>${labels.join('')}</tr>`, { style: 'table-layout:fixed;' }))
+}
+
+/** "That wasn't me": what to do then, on a ground of its own. */
+function alarmBox({ title, text, label, href }) {
+  const secure = button({ label, href, background: '#a3192e', color: '#ffffff', font: SANS, size: 17, radius: 999, padding: '17px 26px' })
+  return table(`<tr><td class="alarm" bgcolor="#f7dfe0" style="background:#f7dfe0;border-radius:14px;padding:24px;">${table(
+    `<tr><td class="ui-stack" valign="middle">${h2(title, 21)}${p(escapeHtml(text), { size: 16, top: 4 })}</td>`
+    + `<td class="ui-stack act" valign="middle" align="right" width="1%" style="padding:0 0 0 20px;white-space:nowrap;">${secure}</td></tr>`)}</td></tr>`, { style: 'margin:28px 0 0;' })
+}
+
+/** The night at the top: the picture with the headline under it, or, without a picture, a bar with Lantern's name. */
+function night({ look, picture, title }) {
+  const ground = SCENES[look]
+  if (!ground) {
+    const name = `<tr><td valign="middle">${mailImages.img('logo')}</td><td valign="middle" style="padding:0 0 0 12px;${type({ font: SERIF, size: 20, line: 1.2, weight: 600, color: MOON })}">Lantern</td></tr>`
+    return `<tr><td class="night ui-pad" bgcolor="${NIGHT}" style="background:${NIGHT};border-radius:18px;padding:16px 44px;">${table(name, { width: '' })}</td></tr>`
+  }
+  const scene = mailImages.img(look, { alt: picture, fluid: true, className: 'night', style: 'border-radius:18px 18px 0 0;' })
+  return `<tr><td class="night" bgcolor="${NIGHT}" style="background:${NIGHT};border-radius:18px 18px 0 0;">${scene}</td></tr>`
+    + `<tr><td class="night ui-pad" align="center" bgcolor="${ground}" style="background:${ground};border-radius:0 0 18px 18px;padding:6px 44px 38px;text-align:center;">`
+    + `<h1 class="title" style="margin:0;letter-spacing:-0.01em;overflow-wrap:anywhere;${type({ font: SERIF, size: 40, line: 1.14, weight: 600, color: MOON })}">${escapeHtml(title)}</h1></td></tr>`
 }
 
 /**
- * How each kind looks: its icon and colour, the label of its fact card (a date, when its subject does not already hold it:
- * `by` = check in by, `opens` = when it opens, `when` = when it happened) and of its button (when its text holds the link).
+ * The page of one email, from the words email() wrote: `look` (above) with `picture` (what the drawing shows, for who does
+ * not see it), `title`, `hello` (the greeting) and `paragraphs`; then only what the kind has: `steps`, `action` ({ label,
+ * href, notes, quiet: an outlined button }), `points` (the timeline: { date, label, when }), `section` ({ title, text }),
+ * `calm` (the last words), `alarm` ({ title, text, label, href }) and `more` ({ label, href }: a plain link).
  */
-export const LOOKS = {
-  due: { icon: '🔔', tone: 'amber', fact: 'by', button: 'checkin' },
-  reminder: { icon: '⏰', tone: 'amber', fact: 'by', button: 'checkin' },
-  waiting_silence: { icon: '⏳', tone: 'amber', button: 'keep' },
-  waiting_request: { icon: '⏳', tone: 'amber', button: 'keep' },
-  waiting_reminder: { icon: '⏳', tone: 'amber', button: 'keep' },
-  opened: { icon: '🔓', tone: 'red', button: 'open' },
-  deleted: { icon: '🗑️', tone: 'red', fact: 'when' },
-  person_removed: { icon: '🛡️', tone: 'red', fact: 'when', button: 'open' },
-  card_replaced: { icon: '🛡️', tone: 'red', fact: 'when', button: 'open' },
-  opens_sooner: { icon: '🛡️', tone: 'red', fact: 'when', button: 'open' },
-  keys_changed: { icon: '🛡️', tone: 'red', fact: 'when', button: 'open' },
-  invite: { icon: '🏮', tone: 'gold', button: 'about', steps: true },
-  open: { icon: '🏮', tone: 'gold', button: 'read' },
-  request_received: { icon: '✉️', tone: 'blue', fact: 'opens' },
-  request_declined: { icon: '✅', tone: 'green' },
-  verify: { icon: '✉️', tone: 'gold', button: 'verify' },
-  reset: { icon: '🔑', tone: 'amber', button: 'reset' },
-  exists: { icon: '🔑', tone: 'amber', button: 'signin' },
-}
-
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-const SERIF = "Georgia, 'Times New Roman', serif"
-
-/** A link that is safe to put in an href: https or http only, nothing that could close the attribute. */
-const safeLink = (l) => (/^https?:\/\/[^\s"'<>]+$/i.test(String(l ?? '')) ? String(l) : '')
-
-/** One paragraph: escaped, with the link (when it appears in the sentence) made clickable and line breaks kept. */
-function paragraph(text, link) {
-  let html = esc(text).replace(/\n/g, '<br>')
-  if (link) html = html.split(esc(link)).join(`<a href="${esc(link)}" style="color:#8a5a00;word-break:break-all;">${esc(link)}</a>`)
-  return `<p style="margin:0 0 16px;font:16px/1.6 ${FONT};color:#2d2a45;">${html}</p>`
-}
-
-function button(label, href, tone) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr>`
-    + `<td align="center" bgcolor="${tone.accent}" style="border-radius:999px;">`
-    + `<a href="${esc(href)}" style="display:inline-block;padding:14px 28px;font:600 16px/1.2 ${FONT};color:${tone.onAccent || INK};text-decoration:none;border-radius:999px;">${esc(label)}</a>`
-    + `</td></tr></table>`
-}
-
-function factCard(label, value, tone) {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;"><tr>`
-    + `<td bgcolor="${tone.soft}" style="border-radius:12px;border-left:4px solid ${tone.accent};padding:14px 18px;">`
-    + `<div style="font:600 12px/1.2 ${FONT};letter-spacing:.06em;text-transform:uppercase;color:${tone.text};">${esc(label)}</div>`
-    + `<div style="margin-top:6px;font:700 22px/1.25 ${SERIF};color:${INK};">${esc(value)}</div>`
-    + `</td></tr></table>`
-}
-
-function steps(title, items, tone) {
-  const rows = items.map((text, i) => `<tr>`
-    + `<td width="40" valign="top" style="padding:0 0 12px;"><div style="width:28px;height:28px;border-radius:14px;background:${tone.accent};color:${INK};font:700 14px/28px ${FONT};text-align:center;">${i + 1}</div></td>`
-    + `<td valign="top" style="padding:3px 0 12px;font:15px/1.5 ${FONT};color:#2d2a45;">${esc(text)}</td></tr>`).join('')
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;"><tr>`
-    + `<td bgcolor="#faf7f1" style="border-radius:12px;border:1px solid #e8dfcd;padding:18px 18px 6px;">`
-    + `<div style="margin:0 0 14px;font:700 17px/1.3 ${SERIF};color:${INK};">${esc(title)}</div>`
-    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table></td></tr></table>`
-}
-
-/**
- * The HTML of one email. `t`: the translator of the email's language; `kind`; `subject` (the headline); `hello` (the
- * greeting); `paragraphs`: the translated body split at blank lines; `p`: name, owner, date, link.
- */
-export function emailHtml({ t, kind, subject, hello, paragraphs, p }) {
-  const look = LOOKS[kind] || { icon: '🏮', tone: 'gold' }
-  // literal keys, so that the locale check sees them used
-  const factLabel = { by: t('mail.fact.by'), opens: t('mail.fact.opens'), when: t('mail.fact.when') }
-  const buttonLabel = { checkin: t('mail.btn.checkin'), keep: t('mail.btn.keep'), open: t('mail.btn.open'), read: t('mail.btn.read'), about: t('mail.btn.about'), verify: t('mail.btn.verify'), reset: t('mail.btn.reset'), signin: t('mail.btn.signin') }
-  const tone = TONES[look.tone]
-  const link = safeLink(p.link)
-  const parts = []
-  let body = paragraphs
-  if (look.steps) {
-    // the invitation: the first paragraph says who chose you; the rest is shown as three steps
-    parts.push(paragraph(body[0], ''))
-    parts.push(steps(t('mail.invite.steps_title'), [t('mail.invite.step1', { owner: p.owner }), t('mail.invite.step2'), t('mail.invite.step3')], tone))
-    body = []
-  }
-  if (look.fact && p.date) parts.push(factCard(factLabel[look.fact], p.date, tone))
-  for (const para of body) {
-    if (link && para === link) { if (look.button) parts.push(button(buttonLabel[look.button], link, tone)); else parts.push(paragraph(para, link)) } else parts.push(paragraph(para, link))
-  }
-  if (look.steps && look.button && link) parts.push(button(buttonLabel[look.button], link, tone))
-  const preheader = esc(paragraphs[0] || '').slice(0, 140)
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
-    + `<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(subject)}</title></head>`
-    + `<body style="margin:0;padding:0;background:${PAPER};">`
-    + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${preheader}</div>`
-    + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAPER}"><tr><td align="center" style="padding:24px 12px 8px;">`
-    + `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-radius:16px;overflow:hidden;background:#ffffff;box-shadow:0 2px 12px rgba(27,23,56,.12);">`
-    // the brand band
-    + `<tr><td bgcolor="${INK}" style="padding:18px 28px;"><span style="font:700 20px/1 ${SERIF};color:${GOLD};letter-spacing:.02em;">🏮&nbsp; Lantern</span></td></tr>`
-    // the hero: the icon, in the colour of the kind, and the subject as the headline
-    + `<tr><td align="center" bgcolor="${tone.soft}" style="padding:30px 28px 26px;border-bottom:3px solid ${tone.accent};">`
-    + `<div style="width:64px;height:64px;margin:0 auto 14px;border-radius:32px;background:#ffffff;font:32px/64px ${FONT};text-align:center;box-shadow:0 2px 8px rgba(27,23,56,.15);">${look.icon}</div>`
-    + `<h1 style="margin:0;font:700 26px/1.25 ${SERIF};color:${INK};">${esc(subject)}</h1></td></tr>`
-    // the message
-    + `<tr><td style="padding:28px 28px 12px;">${paragraph(hello, '')}${parts.join('')}</td></tr>`
-    + `</table></td></tr></table></body></html>`
+export function emailHtml({ language, subject, preheader, look, picture, title, hello, paragraphs, steps, action, points, section, calm, alarm, more }) {
+  const plain = !SCENES[look]
+  const press = action && button({
+    label: action.label, href: action.href, font: SANS, radius: 999, align: 'center',
+    ...(action.quiet ? { color: INK, size: 17, padding: '15px 32px', border: `2px solid ${INK}` } : { background: FLAME, color: NIGHT, size: 18, padding: '18px 36px' }),
+  })
+  const [first, ...rest] = paragraphs
+  const message = [
+    plain && `<h1 class="head" style="margin:0;letter-spacing:-0.01em;overflow-wrap:anywhere;${type({ font: SERIF, size: 36, line: 1.16, weight: 600 })}">${escapeHtml(title)}</h1>`,
+    p(`${escapeHtml(hello)}<br>${escapeHtml(first)}`, { top: plain ? 16 : 0 }),
+    ...rest.map((text) => p(escapeHtml(text), { top: 12 })),
+    steps && stepList(steps),
+    press && `<div style="padding:28px 0 0;">${press}</div>`,
+    press && action.notes && p(action.notes.map(escapeHtml).join('<br>'), { size: 14, line: 1.5, top: 12, color: MUTED, center: true }),
+    points && timeline(points),
+    section && under(h2(section.title, 20) + p(escapeHtml(section.text), { size: 16, top: 8 })),
+    calm && p(escapeHtml(calm), { font: SERIF, size: 20, line: 1.4, top: 30, center: true }),
+    alarm && alarmBox(alarm),
+    more && safeLink(more.href) && p(`<a href="${escapeHtml(safeLink(more.href))}" target="_blank" style="color:${INK};text-decoration:underline;">${escapeHtml(more.label)}</a>`, { size: 16, line: 1.5, top: 22 }),
+  ].filter(Boolean).join('')
+  return mailDocument({
+    language, subject, preheader, background: PAPER, color: INK, phone: PHONE,
+    card: { background: PAPER, padding: '24px 0 0', flush: true, rows: `${night({ look, picture, title })}<tr><td class="ui-pad" style="padding:36px 44px 8px;">${message}</td></tr>` },
+    foot: { html: 'Lantern', color: MUTED, font: SANS, padding: '28px 44px 40px' },
+  })
 }
