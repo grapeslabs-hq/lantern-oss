@@ -401,11 +401,12 @@ fieldset.files { min-width: 0; gap: .7rem; }
 .welcome .hint { color: #cfc4b0; margin: 0; }
 /* the heading takes focus when a step opens (screen readers start there); it is not a control, so no ring around it */
 .welcome h1:focus-visible, .setup-steps ~ h1:focus-visible { outline: none; }
-.how { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: .9rem; }
-.how li { display: grid; grid-template-columns: auto 1fr; gap: .9rem; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem; }
+/* the lists of "how it works" inside the app. Lists only: the front page has a section with the same class. */
+:is(ul, ol).how { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: .9rem; }
+:is(ul, ol).how li { display: grid; grid-template-columns: auto 1fr; gap: .9rem; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem; }
 .how-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: color-mix(in srgb, var(--card) 75%, var(--flame)); font-size: 1.3rem; }
-.how h2 { margin: 0 0 .15rem; font-size: 1.05rem; }
-.how p { margin: 0; color: var(--muted); }
+:is(ul, ol).how h2 { margin: 0 0 .15rem; font-size: 1.05rem; }
+:is(ul, ol).how p { margin: 0; color: var(--muted); }
 .holds h2 { font-size: 1rem; margin-block: 0 .6rem; color: var(--muted); font-weight: 600; }
 .cat-chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .45rem; }
 .cat-chips li { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: .3rem .8rem; font-size: .95rem; }
@@ -446,12 +447,12 @@ fieldset.files { min-width: 0; gap: .7rem; }
 }
 @media (max-width: 600px) {
   .choices { grid-template-columns: 1fr 1fr; }
-  .how li { padding: .8rem .9rem; gap: .75rem; }
+  :is(ul, ol).how li { padding: .8rem .9rem; gap: .75rem; }
   .signed-in { margin-block-start: 1.2rem; }
 }
 .pass-rule { color: var(--ink); font-size: .95rem; }
 .keycard-help { margin-block: 1rem; }
-.keycard-help .how { margin-block: .6rem 1rem; }
+.keycard-help :is(ul, ol).how { margin-block: .6rem 1rem; }
 .keycard-steps { font-weight: 600; margin-block-end: .2rem; }
 
 /* ---- the overview, the setup guide and the navigation (pills with icons; icons only where there is room) */

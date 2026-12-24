@@ -26,6 +26,11 @@ What changes in Lantern, in plain words. To update, run `git pull && sudo ./scri
 
 - A deeper amber in the light theme, clearer accent colors, and a keyboard focus ring you can see on the dark parts.
 
+### Fixed
+
+- The front page's "How it works" and "You choose the rhythm" parts are laid out properly: their headings were squeezed
+  into narrow columns.
+
 ### If you roll back
 
 `sudo ./scripts/deploy.sh --rollback` works, and your data opens. A passphrase chosen **after** this update is kept
