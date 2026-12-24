@@ -19,7 +19,7 @@
 .ui-card-title { margin: 0; font-size: 20px; line-height: 1.25; }
 .ui-card-text { margin: 0; font-size: 14.5px; line-height: 1.5; opacity: .8; }
 .ui-card-alt { margin: 4px 0 0; font-size: 14px; text-align: center; }
-.ui-card-alt a { color: var(--ui-accent, LinkText); font-weight: 600; }
+.ui-card-alt a { color: color-mix(in srgb, var(--ui-accent, LinkText) 55%, currentColor); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .ui-card-or {
   display: flex; align-items: center; gap: 10px; font-size: 13px; opacity: .6;
 }

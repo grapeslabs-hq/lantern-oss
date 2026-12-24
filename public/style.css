@@ -3,7 +3,9 @@
   --night: #14122b; --night-2: #1d1a3b; --night-3: #2a2550;
   --flame: #f6a43a; --flame-2: #ffc861; --brass: #e9c27a; --cream: #f7f0e3;
   --ink: #221d33; --muted: #625b73; --paper: #fbf7f0; --card: #fff; --line: #e4dccd;
-  --accent: #b4621a; --accent-fg: #fff; --error: #a3192e; --ok: #1d6b3a; --warn: #8a5a00;
+  /* The accent carries white text (buttons, also brightened under the pointer) and is itself text (links) on --paper: 4.5:1
+     or more, test/contrast.test.js. */
+  --accent: #a45817; --accent-fg: #fff; --error: #a3192e; --ok: #1d6b3a; --warn: #8a5a00;
   --radius: 14px;
   /* Keyboard focus: the accent on the page (at least 3:1 against it in both schemes), lamplight on the night-blue parts. */
   --focus: var(--accent); --ui-accent: var(--accent);
@@ -36,6 +38,8 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 /* ---- header: night blue in both schemes. The landing page's is <ui-topbar> (ui/topbar.css): lamplight for its focus
    rings, night blue behind its menus. */
 header.top { display: flex; align-items: center; gap: 1rem; padding: .75rem clamp(1rem, 3vw, 2rem); background: var(--night); color: var(--cream); flex-wrap: wrap; }
+/* Keyboard focus on the night-blue parts is lamplight: the page's accent is too dark to see there. */
+header.top, .hero, .security, .final, .welcome { --focus: var(--flame); }
 header.top a { color: var(--cream); }
 header.top.landing-top { display: block; padding: 0; --ui-accent: var(--flame); --ui-topbar-bg: var(--night-2); }
 .brand { display: inline-flex; align-items: center; gap: .5rem; font-family: var(--serif); font-size: 1.3rem; font-weight: 600; text-decoration: none; }
@@ -106,6 +110,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; }
 /* the card (ui-landing.css .ui-card): the account in the page's accent, Google's own button colours */
 .ui-card { font-family: var(--sans); }
 .ui-card-title { font-family: var(--serif); font-size: 1.5rem; }
+.ui-card-text { color: var(--muted); opacity: 1; } /* not see-through: the accent words in it stay readable */
 .ui-card-text em { font-style: normal; font-weight: 600; color: var(--accent); }
 .ui-card-small { font-size: .85rem; text-align: center; }
 .ui-btn-google { background: #fff; border-color: #747775; color: #1f1f1f; }
@@ -232,7 +237,7 @@ progress { flex: 1; height: .6rem; accent-color: var(--flame); }
 .activity { list-style: none; padding: 0; display: grid; gap: .5rem; }
 .activity li { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr; gap: 1rem; padding-block: .5rem; border-block-end: 1px solid var(--line); }
 .activity time { color: var(--muted); font-size: .92rem; }
-.keycard { overflow-wrap: anywhere; --focus: #b4621a; max-width: 34rem; margin: 1.5rem 0; padding: 1.6rem 1.8rem; border-radius: 18px; background: var(--cream); color: #221d33; border: 2px solid var(--brass); box-shadow: 0 12px 30px rgba(20, 18, 43, .18); }
+.keycard { overflow-wrap: anywhere; --focus: #a45817; max-width: 34rem; margin: 1.5rem 0; padding: 1.6rem 1.8rem; border-radius: 18px; background: var(--cream); color: #221d33; border: 2px solid var(--brass); box-shadow: 0 12px 30px rgba(20, 18, 43, .18); }
 .keycard header { display: flex; justify-content: space-between; align-items: baseline; border-block-end: 1px solid #d9c9a6; padding-block-end: .6rem; }
 .keycard .hint { color: #625b73; }
 .keycard-brand { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; }
