@@ -12,8 +12,8 @@ Lantern nie jest testamentem i go nie zastępuje. To jego praktyczne uzupełnien
 ## Pierwsze kroki {#start}
 
 1. Utwórz konto lub zaloguj się (pierwsze konto na serwerze wymaga kodu instalacji) i wybierz **Zaczynamy**.
-2. Wpisz swoje imię oraz frazę dostępu z co najmniej 5 słów i 22 znaków, wybierz, jak często Lantern ma się z tobą kontaktować, i wybierz **Załóż mój Lantern**.
-3. Kod odzyskiwania pokazuje się tylko raz. Schowaj go razem z ważnymi papierami, zaznacz pole i wybierz **Dalej**.
+2. Wpisz swoje imię i przyjmij pięć słów, które proponuje Lantern, jako frazę dostępu albo wpisz własną: co najmniej 5 słów i 22 znaki lub hasło z menedżera haseł. Potem wybierz, jak często Lantern ma się z tobą kontaktować, i wybierz **Załóż mój Lantern**.
+3. Fraza dostępu i kod odzyskiwania pokazują się razem. Kod odzyskiwania widać tylko raz. Zapisz oba, schowaj je razem z ważnymi papierami, zaznacz pole i wybierz **Dalej**.
 4. W części **Sekcje** dodaj pierwszy wpis w sekcjach, które są dla ciebie ważne. Kilka wystarczy.
 5. W części **Osoby** dodaj, kto otrzyma twój Lantern, i daj każdemu jego kartę z kluczem; potem sprawdź wszystko w części **Sprawdzenie** i wybierz **Zakończ konfigurację**. W każdej chwili możesz przerwać przez **Dokończ później** i wrócić.
 

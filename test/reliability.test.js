@@ -249,6 +249,51 @@ test('queued mail follows the owner: a check-in cancels what is moot; removing a
   } finally { await t.close() }
 })
 
+test('the emails say the days of the schedule: the last check-in, today, when the waiting period begins and when it opens', async () => {
+  const mailer = fakeMailer()
+  const t = await start({ mailer })
+  try {
+    const id = makeLantern(t) // on 1 January
+    t.db.putEntry(id, { id: 'e1', body: 'x', ownerKey: 'x', audience: 'some', grants: { c1: 'x' } })
+    const last = (kind) => mailer.sent.filter((m) => m.kind === kind).at(-1).text
+    await t.pass(30 * DAY)
+    assert.match(last('due'), /It has been 30 days since/)
+    assert.match(last('due'), /January 1 · Last check-in\nJanuary 31 · Today\nFebruary 7 · Waiting period begins/)
+    await t.pass(2 * DAY + HOUR)
+    assert.match(last('reminder'), /It has been 32 days since[^]*January 1 · [^\n]*\nFebruary 2 · [^\n]*\nFebruary 7 · /)
+    await t.pass(5 * DAY)
+    assert.match(last('waiting_silence'), /Your Lantern opens on February 9[^]*for 37 days[^]*On February 9 your trusted people get an email/)
+    await t.pass(DAY + HOUR)
+    assert.match(last('waiting_reminder'), /Your Lantern opens on February 9[^]*for 38 days/)
+    await t.pass(DAY)
+    assert.equal(state(t, id), 'open')
+    // only the first person was given something to read
+    assert.match(to(mailer, 'p1@example.test').at(-1).text, /Olive left something for you/)
+    assert.doesNotMatch(to(mailer, 'p2@example.test').at(-1).text, /left (something )?for you/)
+  } finally { await t.close() }
+})
+
+test('the emails after a request name who asked, reminders included, and a long time between check-ins shows the years', async () => {
+  const mailer = fakeMailer()
+  const t = await start({ mailer })
+  try {
+    const id = makeLantern(t)
+    t.db.setSettings(id, { name: 'Olive', checkinDays: 365, graceDays: 7, waitDays: 7, allowRequests: true })
+    const last = (kind) => mailer.sent.filter((m) => m.kind === kind).at(-1).text
+    await t.scheduler.request(t.db.vault(id), t.db.contact('c2'))
+    await t.pass(3 * DAY)
+    for (const kind of ['waiting_request', 'waiting_reminder']) assert.match(last(kind), /Your Lantern opens on January 8[^]*Person 2 asked to open your Lantern/, kind)
+    // the person who asked is gone: no reason is made up
+    t.db.deleteContact(id, 'c2')
+    await t.pass(2 * DAY)
+    assert.match(last('waiting_reminder'), /January 8/)
+    assert.doesNotMatch(last('waiting_reminder'), /asked|days|undefined/)
+    await t.scheduler.checkIn(t.db.vault(id))
+    await t.pass(365 * DAY + HOUR)
+    assert.match(last('due'), /365 days[^]*Jan 6, 2026 · Last check-in\nJan 6, 2027 · Today\nJan 13, 2027 · /)
+  } finally { await t.close() }
+})
+
 test('a message that has to be tried again keeps its designed (HTML) version, and one queued before there was one goes as text', async () => {
   const mailer = fakeMailer({ result: 'retry' })
   const t = await start({ mailer })

@@ -5,11 +5,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
+import http from 'node:http'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import * as C from '../public/crypto.js'
 import { start, signIn, fakeMailer, OWNER, SISTER, STRANGER, DAY, SAME_ORIGIN } from './helpers.js'
-import { INVITE_CAPS } from '../server/app.js'
+import { INVITE_CAPS, LIMITS } from '../server/app.js'
 import { openDb } from '../server/db.js'
 import { email, mailName } from '../server/mail.js'
 import { makeRoom } from '../server/limits.js'
@@ -230,11 +231,16 @@ test('delete, a new card, shorter periods and new keys need the proof of the mas
     assert.equal((await owner.api('DELETE', `/api/contacts/${sam.id}`, { proof: wrongProof })).status, 403)
     assert.equal((await owner.api('DELETE', `/api/contacts/${sam.id}`, { proof })).status, 200)
     assert.equal(notices().at(-1), 'person_removed')
-    assert.match(mailer.sent.filter((m) => m.kind === 'person_removed').at(-1).text, /Sam was removed/)
+    const removed = mailer.sent.filter((m) => m.kind === 'person_removed').at(-1)
+    assert.match(removed.text, /Sam was removed/)
     assert.equal((await owner.api('DELETE', '/api/vault', { confirm: 'delete' })).status, 403)
     assert.equal((await owner.api('DELETE', '/api/vault', { confirm: 'delete', proof })).status, 200)
     assert.equal(notices().at(-1), 'deleted')
     assert.equal(t.db.vaultOf(OWNER.sub), null)
+    // "That wasn't me" leads to the Account page, where the password is changed; the Lantern itself only while there is one
+    for (const m of mailer.sent.filter((x) => notices().includes(x.kind))) assert.match(m.text, /Secure my account\nhttp:\/\/127\.0\.0\.1\/account(\n|$)/, m.kind)
+    assert.match(removed.text, /See what happened in Lantern\nhttp:\/\/127\.0\.0\.1\/app$/)
+    assert.doesNotMatch(mailer.sent.at(-1).text, /See what happened/)
     // none of these notices carries a key, a card or the proof
     for (const m of mailer.sent) assert.doesNotMatch(m.text, new RegExp(`${proof}|${sam.envelope.cardCode}`))
   } finally { await t.close() }
@@ -383,5 +389,46 @@ test('CSRF: a form post must say it comes from Lantern (Sec-Fetch-Site or Origin
     const other = await t.req('/api/vault/checkin', { method: 'POST', headers: { cookie: me.cookie, 'x-lantern-csrf': me.csrf, 'sec-fetch-site': 'same-site' } })
     assert.equal(other.status, 403)
     assert.equal((await logout({ origin: 'http://127.0.0.1' })).status, 303, 'PUBLIC_URL\'s origin')
+  } finally { await t.close() }
+})
+
+test('a request body that never finishes is dropped', { timeout: 5000 }, async () => {
+  const t = await start({ bodyMs: 100 })
+  try {
+    const outcome = await new Promise((resolve) => {
+      const r = http.request(`${t.base}/logout`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'content-length': 1000 } }, (res) => resolve(res.statusCode))
+      r.on('error', () => resolve('cut'))
+      r.write('csrf=')
+    })
+    assert.equal(outcome, 'cut')
+    assert.ok(t.logs.includes('lantern: a request body did not arrive in time, dropped'))
+    assert.equal((await t.req('/healthz')).status, 200)
+  } finally { await t.close() }
+})
+
+test('after a form that is too large, the same connection still answers', { timeout: 3000 }, async () => {
+  const t = await start()
+  const agent = new http.Agent({ keepAlive: true, maxSockets: 1 }) // as Caddy reuses its connections
+  const send = (method, path, body = '') => new Promise((resolve, reject) => {
+    const headers = body ? { 'content-type': 'application/x-www-form-urlencoded', 'content-length': body.length } : {}
+    const r = http.request(`${t.base}${path}`, { method, agent, headers }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)) })
+    r.on('error', reject)
+    r.end(body)
+  })
+  try {
+    assert.equal(await send('POST', '/logout', `filler=${'y'.repeat(200_000)}`), 303)
+    assert.equal(await send('GET', '/healthz'), 200)
+  } finally { agent.destroy(); await t.close() }
+})
+
+test('the longest entry Lantern accepts still fits in a request', async () => {
+  const t = await start()
+  try {
+    const owner = await signIn(t, OWNER)
+    const { crypto, master } = await C.createVaultKeys('a long enough passphrase', FAST)
+    assert.equal((await owner.api('POST', '/api/vault', { crypto, proof: await C.proofOf(master), name: 'Olive', checkinDays: 30, graceDays: 7, waitDays: 2, allowRequests: true })).status, 201)
+    const long = `v1.${'A'.repeat(16)}.${'a'.repeat(LIMITS.body - 20)}`
+    const r = await owner.api('PUT', `/api/entries/${C.newId()}`, { body: long, ownerKey: `v1.${'A'.repeat(16)}.${'a'.repeat(64)}`, audience: 'all', grants: {} })
+    assert.equal(r.status, 201, JSON.stringify(r.data))
   } finally { await t.close() }
 })

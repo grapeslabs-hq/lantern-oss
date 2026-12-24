@@ -18,7 +18,8 @@ ui-account-menu .acm-avatar {
 }
 ui-account-menu .acm-avatar svg { display: block; width: 20px; height: 20px; }
 ui-account-menu .acm-avatar.acm-initial {
-  color: var(--ui-accent, inherit); background: color-mix(in srgb, var(--ui-accent, currentColor) 16%, transparent);
+  color: color-mix(in srgb, var(--ui-accent, currentColor) 50%, currentColor);
+  background: color-mix(in srgb, var(--ui-accent, currentColor) 12%, transparent);
 }
 ui-account-menu .acm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 

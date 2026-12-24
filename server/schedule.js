@@ -67,6 +67,19 @@ export function createScheduler({ db, mailer, publicUrl, now = Date.now, log = c
   })
 
   const day = (v, ms, lang = v.lang) => formatDay(ms, lang, v.tz)
+  const silentDays = (v) => Math.round((now() - v.last_checkin_at) / DAY)
+  /** What "Are you there?" says: the days since the last check-in, and that day, today and the day the waiting period begins. */
+  function missed(v, begins) {
+    // With check-ins half a year or more apart, a day and a month alone would not say which year.
+    const year = begins - v.last_checkin_at > 180 * DAY
+    const [last, today, start] = [v.last_checkin_at, now(), begins].map((ms) => formatDay(ms, v.lang, v.tz, { year }))
+    return { days: silentDays(v), last, today, begins: start, date: day(v, begins) }
+  }
+  /** What "Your Lantern opens on" says: the day, what happens then (nothing, when there are no people), and why: a person asked, or the silence. */
+  const opening = (v, opensAt) => ({
+    date: day(v, opensAt), people: db.countContacts(v.id),
+    ...(v.wait_reason === 'request' ? { contact: db.contact(v.requested_by)?.name } : { days: silentDays(v) }),
+  })
 
   /**
    * Moves a Lantern to another state, writes its event and queues the emails of the new state, all in one transaction (a
@@ -92,16 +105,17 @@ export function createScheduler({ db, mailer, publicUrl, now = Date.now, log = c
       { opens_at: opensAt, reminder_at: t + WARN_RETRY, wait_reason: reason, requested_by: requester?.id ?? null },
       { kind: reason === 'request' ? 'request' : 'waiting', contactId: requester?.id ?? null, contactName: requester?.name ?? null },
       (fresh) => reason === 'request'
-        ? [ownerMsg(fresh, 'waiting_request', { contact: requester.name, date: day(v, opensAt) }, String(t), true),
+        ? [ownerMsg(fresh, 'waiting_request', opening(fresh, opensAt), String(t), true),
           contactMsg(fresh, requester, 'request_received', { date: day(v, opensAt, requester.lang || v.lang) }, String(t))]
-        : [ownerMsg(fresh, 'waiting_silence', { days: Math.round((t - v.last_checkin_at) / DAY), date: day(v, opensAt) }, String(t), true)])
+        : [ownerMsg(fresh, 'waiting_silence', opening(fresh, opensAt), String(t), true)])
   }
 
   /** Opens the Lantern: its people are told, and the owner too (in case it is a mistake). */
   function open(v) {
     const t = now()
+    const readers = new Set(Object.values(db.grantsOfVault(v.id)).flat())
     return enter(v, 'open', {}, { kind: 'opened' }, (fresh) => [
-      ...db.contacts(v.id).map((c) => contactMsg(fresh, c, 'open', {}, String(t))),
+      ...db.contacts(v.id).map((c) => contactMsg(fresh, c, 'open', { shared: readers.has(c.id) }, String(t))),
       ownerMsg(fresh, 'opened', { link: appLink }, String(t)),
     ]).then((fresh) => { log.log(`lantern: Lantern ${v.id} opened`); return fresh })
   }
@@ -117,8 +131,8 @@ export function createScheduler({ db, mailer, publicUrl, now = Date.now, log = c
     db.setReminder(v.id, t + WARN_RETRY)
     log.error(`lantern: the owner of Lantern ${v.id} (${v.state}) has not been warned yet: trying another warning; it does not advance before one is accepted`)
     const waiting = v.state === 'waiting'
-    const date = waiting ? day(v, Math.max(v.opens_at ?? 0, t + v.wait_days * DAY)) : day(v, t + v.grace_days * DAY)
-    await outbox.send(ownerMsg(v, waiting ? 'waiting_reminder' : 'reminder', { date }, `w${t}`, true))
+    const p = waiting ? opening(v, Math.max(v.opens_at ?? 0, t + v.wait_days * DAY)) : missed(v, t + v.grace_days * DAY)
+    await outbox.send(ownerMsg(v, waiting ? 'waiting_reminder' : 'reminder', p, `w${t}`, true))
   }
 
   /** One step for one Lantern, if one is due. */
@@ -126,20 +140,20 @@ export function createScheduler({ db, mailer, publicUrl, now = Date.now, log = c
     const t = now()
     if (v.state === 'active' && t >= dueAt(v)) {
       await enter(v, 'overdue', { reminder_at: t + WARN_RETRY }, { kind: 'overdue' },
-        (fresh) => [ownerMsg(fresh, 'due', { days: v.checkin_days, date: day(v, t + v.grace_days * DAY) }, String(t), true)])
+        (fresh) => [ownerMsg(fresh, 'due', missed(fresh, t + v.grace_days * DAY), String(t), true)])
     } else if (v.state === 'overdue') {
       if (v.warned_at === null) await warnAgain(v)
       else if (t >= graceEndsAt(v)) await startWaiting(v, 'silence')
       else if (v.reminder_at && t >= v.reminder_at) {
         db.setReminder(v.id, t + reminderStep(v.grace_days))
-        await outbox.send(ownerMsg(v, 'reminder', { date: day(v, graceEndsAt(v)) }, String(v.reminder_at)))
+        await outbox.send(ownerMsg(v, 'reminder', missed(v, graceEndsAt(v)), String(v.reminder_at)))
       }
     } else if (v.state === 'waiting') {
       if (v.warned_at === null) await warnAgain(v)
       else if (t >= v.opens_at) await open(v)
       else if (v.reminder_at && t >= v.reminder_at) {
         db.setReminder(v.id, Math.min(v.opens_at, t + reminderStep(v.wait_days)))
-        await outbox.send(ownerMsg(v, 'waiting_reminder', { date: day(v, v.opens_at) }, String(v.reminder_at)))
+        await outbox.send(ownerMsg(v, 'waiting_reminder', opening(v, v.opens_at), String(v.reminder_at)))
       }
     }
   }
@@ -213,7 +227,7 @@ export function createScheduler({ db, mailer, publicUrl, now = Date.now, log = c
   async function notifyOwner(v, kind, { contact } = {}) {
     try {
       const t = now()
-      const m = { ...ownerMsg(v, kind, { contact, date: day(v, t), link: appLink }, String(t)), contactName: null }
+      const m = { ...ownerMsg(v, kind, { contact, date: day(v, t), link: appLink, account: `${PUBLIC_URL}/account` }, String(t)), contactName: null }
       if (kind !== 'deleted') return await outbox.send(m)
       if (!mailer.enabled || !m.to) return 'skipped'
       const r = await mailer.send({ to: m.to, subject: m.subject, text: m.text, html: m.html, language: m.language, idempotencyKey: m.idempotencyKey })

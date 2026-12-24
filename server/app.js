@@ -22,6 +22,9 @@ const STATIC = Object.fromEntries([
   ['style.css', 'text/css'], ['app.js', 'text/javascript'], ['crypto.js', 'text/javascript'], ['categories.js', 'text/javascript'],
   ['entry-files.js', 'text/javascript'], ['file-crypto.js', 'text/javascript'], ['file-types.js', 'text/javascript'], ['file-worker.js', 'text/javascript'],
   ['sha256.js', 'text/javascript'], ['theme.js', 'text/javascript'], ['lang.js', 'text/javascript'], ['tz.js', 'text/javascript'],
+  ['passphrase.js', 'text/javascript'],
+  // the words a passphrase is suggested from, one list per language (public/passphrase.js)
+  ...CODES.map((code) => [`words/${code}.txt`, 'text/plain']),
   ['lantern.svg', 'image/svg+xml'], ['apple-touch-icon.png', 'image/png'],
   ...['i18n', 'account-menu', 'topbar', 'footer', 'dialog', 'settings', 'guide', 'sidebar-foot', 'error'].map((n) => [`ui/${n}.js`, 'text/javascript']),
   ...['landing', 'account-menu', 'topbar', 'footer', 'dialog', 'settings', 'guide', 'sidebar-foot', 'error'].map((n) => [`ui/${n}.css`, 'text/css']),
@@ -37,10 +40,10 @@ for (const f of Object.values(STATIC)) f.etag = `"${createHash('sha256').update(
 
 /** The session cookie's base name (server/ui-session.js makes it __Host-lantern_sid on a server or over HTTPS). */
 export const SESSION_COOKIE = 'lantern_sid'
-const MAX_BODY = 1024 * 1024
+// The largest real request is one long entry, about 210 KB; a stalled caller holds no more than this per request.
+const MAX_BODY = 256 * 1024
 // Forms are tiny, and anyone may post one: little room for each, and not for long.
 const MAX_FORM = 16 * 1024
-const BODY_MS = 30e3
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/
 const ID = /^[A-Za-z0-9_-]{22}$/
 const B64 = /^[A-Za-z0-9_-]+$/
@@ -77,7 +80,7 @@ export function validCrypto(c) {
  * to believe (TRUST_PROXY), the client address, and the cookies (__Host- and Secure in production and over HTTPS).
  * `config`: server/config.js readConfig().
  */
-export function createApp({ db, mailer, config, session: cookies, scheduler, storage = null, files = createFiles({ db, ...(storage ? { storage } : {}), settings: config, log: console, now: Date.now }), log = console, now = Date.now }) {
+export function createApp({ db, mailer, config, session: cookies, scheduler, storage = null, files = createFiles({ db, ...(storage ? { storage } : {}), settings: config, log: console, now: Date.now }), log = console, now = Date.now, bodyMs = 30e3 }) {
   const PUBLIC_URL = config.publicUrl.replace(/\/+$/, '')
   const SESSION_S = Math.floor((config.sessionDays || 14) * 86400)
   // The headers of every answer (server/lib/security.js): a strict policy, nothing from anywhere else.
@@ -137,19 +140,19 @@ export function createApp({ db, mailer, config, session: cookies, scheduler, sto
     return sendProblem(res, status, undefined, undefined, { headers: { 'Content-Language': currentLanguage() } })
   }
 
-  /** The request's body as text; null when it is too large, too slow or cut off. */
+  /** The request's body as text; null when it is larger than `max`, cut off, or not all here within `bodyMs`. */
   async function readBody(req, max = MAX_BODY) {
     const chunks = []
     let size = 0
-    const slow = setTimeout(() => req.destroy(), BODY_MS)
+    const slow = setTimeout(() => { log.warn('lantern: a request body did not arrive in time, dropped'); req.destroy() }, bodyMs)
     try {
+      // Too large is still read to its end, and thrown away: leaving the rest unread would wedge a connection Caddy reuses.
       for await (const c of req) {
         size += c.length
-        if (size > max) return null
-        chunks.push(c)
+        if (size <= max) chunks.push(c)
       }
     } catch { return null } finally { clearTimeout(slow) }
-    return Buffer.concat(chunks).toString('utf8')
+    return size > max ? null : Buffer.concat(chunks).toString('utf8')
   }
   async function readForm(req) {
     if (!/^application\/x-www-form-urlencoded\b/i.test(req.headers['content-type'] || '')) return null

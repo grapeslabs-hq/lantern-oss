@@ -12,8 +12,8 @@ Lantern är inget testamente och ersätter inte ett. Den är ett praktiskt kompl
 ## Kom igång {#start}
 
 1. Skapa ett konto eller logga in (det första kontot på en server kräver installationskoden) och välj **Nu börjar vi**.
-2. Skriv ditt namn och en lösenfras på minst 5 ord och 22 tecken, välj hur ofta Lantern ska höra av sig till dig och välj **Skapa min Lantern**.
-3. Din återställningskod visas bara en gång. Förvara den bland dina viktiga papper, kryssa i rutan och välj **Fortsätt**.
+2. Skriv ditt namn och använd de fem ord som Lantern föreslår som lösenfras, eller skriv en egen: minst 5 ord och 22 tecken, eller ett lösenord från din lösenordshanterare. Välj sedan hur ofta Lantern ska höra av sig till dig och välj **Skapa min Lantern**.
+3. Din lösenfras och din återställningskod visas tillsammans. Återställningskoden visas bara en gång. Skriv ner båda, förvara dem bland dina viktiga papper, kryssa i rutan och välj **Fortsätt**.
 4. Lägg i **Avsnitt** till en första anteckning i de avsnitt som är viktiga för dig. Några räcker.
 5. Lägg i **Personer** till vem som ska få din Lantern och ge var och en sitt nyckelkort; granska sedan allt i **Granska** och välj **Slutför installationen**. Du kan avbryta när som helst med **Slutför senare** och komma tillbaka.
 

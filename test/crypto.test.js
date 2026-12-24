@@ -37,6 +37,25 @@ test('a Lantern opens with its passphrase or its recovery code, and not otherwis
   assert.deepEqual(await C.unlockWithRecovery(rotated, C.formatCode(recovery)), master)
 })
 
+test('capitals, accents, hyphens and extra spaces do not lock anyone out; a passphrase set before that was so still opens its Lantern', async () => {
+  const { master, crypto } = await C.createVaultKeys('  River lantern  Maple coffee sunrise ', FAST)
+  for (const typed of ['river lantern maple coffee sunrise', 'river-lantern-maple-coffee-sunrise', 'Rivér lantern maple coffee sunrise', 'River lantern maple coffee sunrise ', 'RIVER LANTERN MAPLE COFFEE SUNRISE', 'river\u00a0lantern maple\tcoffee sunrise']) {
+    assert.deepEqual(await C.unlockWithPassphrase(crypto, typed), master, typed)
+  }
+  assert.equal(await C.unlockWithPassphrase(crypto, 'river lantern maple coffee sunset'), null)
+  assert.equal(await C.unlockWithPassphrase(crypto, 'lantern river maple coffee sunrise'), null, 'the order counts')
+  // the same letters written in two ways (one code point, or a letter and its accent) are the same passphrase
+  const accents = await C.createVaultKeys('caf\u00e9 cr\u00e8me', FAST)
+  assert.deepEqual(await C.unlockWithPassphrase(accents.crypto, 'Cafe\u0301 cre\u0300me'), accents.master)
+  // before: the key was made from exactly what was typed
+  const old = 'My  Old-Passphrasé '
+  const salt = C.randomBytes(16)
+  const wrapped = await C.seal(await C.passphraseKey(old, salt, FAST.iterations), master, C.LABEL.masterByPassphrase)
+  const before = { ...crypto, kdf: { ...crypto.kdf, salt: C.toB64(salt) }, passphrase: wrapped }
+  assert.deepEqual(await C.unlockWithPassphrase(before, old), master)
+  assert.equal(await C.unlockWithPassphrase(before, 'my old passphrase'), null, 'it is still the exact one')
+})
+
 test('an entry opens for the owner and for the people it is shared with, through both halves of their key', async () => {
   const master = C.randomBytes(32)
   const id = C.newId()

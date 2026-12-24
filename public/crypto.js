@@ -1,5 +1,5 @@
 // Lantern's cryptography. Runs in the browser (and in Node for the tests); the server never sees a key or a plaintext.
-// ES module, no dependencies: the Web Crypto API only (AES-256-GCM, PBKDF2-SHA-256, HKDF-SHA-256, SHA-256).
+// ES module, no outside dependencies: the Web Crypto API only (AES-256-GCM, PBKDF2-SHA-256, HKDF-SHA-256, SHA-256).
 //
 // The keys, in one paragraph (README "How Lantern keeps it sealed" says the same for people):
 //   master   32 random bytes, the owner's key. Stored only wrapped: by a key derived from their passphrase (PBKDF2,
@@ -14,6 +14,8 @@
 //            and the server hands out its half only to someone who holds the card.
 // Every sealed value carries additional data naming what it is (an entry's id, a person's id), so the server cannot
 // swap one sealed value for another unnoticed.
+
+import { plainPassphrase } from './passphrase.js'
 
 const subtle = globalThis.crypto.subtle
 const te = new TextEncoder()
@@ -109,7 +111,7 @@ export async function hkdf(ikm, purpose) {
   return new Uint8Array(bits)
 }
 
-/** The key a passphrase stands for, with its salt: PBKDF2-SHA-256. 32 bytes. */
+/** The key a passphrase stands for, exactly as given, with its salt: PBKDF2-SHA-256. 32 bytes. */
 export async function passphraseKey(passphrase, salt, iterations = PBKDF2_ITERATIONS) {
   const base = await subtle.importKey('raw', te.encode(String(passphrase).normalize('NFC')), 'PBKDF2', false, ['deriveBits'])
   const bits = await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, 256)
@@ -184,17 +186,23 @@ export async function wrapMaster(master, passphrase, recoveryRaw, { iterations =
   return {
     v: 1,
     kdf: passphrase === null ? keep.kdf : { name: 'PBKDF2-SHA-256', salt: toB64(salt), iterations },
-    passphrase: passphrase === null ? keep.passphrase : await seal(await passphraseKey(passphrase, salt, iterations), master, LABEL.masterByPassphrase),
+    passphrase: passphrase === null ? keep.passphrase : await seal(await passphraseKey(plainPassphrase(passphrase), salt, iterations), master, LABEL.masterByPassphrase),
     recovery: recoveryRaw === null ? keep.recovery : await seal(await recoveryKey(recoveryRaw), master, LABEL.masterByRecovery),
   }
 }
 
-/** The master key, from the passphrase; null when the passphrase is wrong. */
+/**
+ * The master key, from the passphrase; null when the passphrase is wrong. It is read as plainPassphrase() does and, when
+ * that is not it, exactly as typed: a passphrase set before that reading existed is sealed with its own capitals, accents and spaces.
+ */
 export async function unlockWithPassphrase(crypto, passphrase) {
-  try {
-    const key = await passphraseKey(passphrase, fromB64(crypto.kdf.salt), crypto.kdf.iterations)
-    return await unseal(key, crypto.passphrase, LABEL.masterByPassphrase)
-  } catch { return null }
+  for (const text of new Set([plainPassphrase(passphrase), String(passphrase)])) {
+    try {
+      const key = await passphraseKey(text, fromB64(crypto.kdf.salt), crypto.kdf.iterations)
+      return await unseal(key, crypto.passphrase, LABEL.masterByPassphrase)
+    } catch { /* not this one */ }
+  }
+  return null
 }
 
 /** The master key, from the recovery code; null when the code is wrong or incomplete. */

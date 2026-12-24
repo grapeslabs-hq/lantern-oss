@@ -12,8 +12,8 @@ Lantern er ikke et testamente og erstatter ikke et. Den er den praktiske ledsage
 ## Kom i gang {#start}
 
 1. Opret en konto, eller log ind (den første konto på en server kræver opsætningskoden), og vælg **Lad os komme i gang**.
-2. Skriv dit navn og en adgangssætning på mindst 5 ord og 22 tegn, vælg hvor ofte Lantern skal høre fra dig, og vælg **Opret min Lantern**.
-3. Din gendannelseskode vises kun én gang. Opbevar den sammen med dine vigtige papirer, sæt kryds i feltet og vælg **Fortsæt**.
+2. Skriv dit navn, og brug de fem ord, Lantern foreslår, som din adgangssætning, eller skriv din egen: mindst 5 ord og 22 tegn eller en adgangskode fra din adgangskodeadministrator. Vælg så, hvor ofte Lantern skal høre fra dig, og vælg **Opret min Lantern**.
+3. Din adgangssætning og din gendannelseskode vises sammen. Gendannelseskoden vises kun én gang. Skriv begge ned, opbevar dem sammen med dine vigtige papirer, sæt kryds i feltet og vælg **Fortsæt**.
 4. Tilføj i **Afsnit** et første indlæg i de afsnit, der betyder noget for dig. Nogle få er nok.
 5. Tilføj i **Personer**, hvem der skal modtage din Lantern, og giv hver sit nøglekort; gennemgå så alt i **Gennemse** og vælg **Afslut opsætningen**. Du kan stoppe når som helst med **Afslut senere** og vende tilbage.
 

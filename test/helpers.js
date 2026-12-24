@@ -50,7 +50,7 @@ export const TICK = 3600e3
  * database on disk, for a test that restarts the app; `dataDir`: keep the files and the setup code there; `settings`:
  * anything else of readConfig() (allowSignup, filesEnabled, maxFiles, maxFileMb, storageLimitMb).
  */
-export async function start({ mailer = fakeMailer(), onServer = false, trustProxy = false, atRestKey = '', dbFile = ':memory:', dataDir = null, settings = {}, storage: given } = {}) {
+export async function start({ mailer = fakeMailer(), onServer = false, trustProxy = false, atRestKey = '', dbFile = ':memory:', dataDir = null, settings = {}, storage: given, bodyMs } = {}) {
   const clock = { now: Date.UTC(2026, 0, 1) }
   const now = () => clock.now
   const logs = []
@@ -64,7 +64,7 @@ export async function start({ mailer = fakeMailer(), onServer = false, trustProx
   const storage = given || createStorage({ dir: path.join(dir, 'files'), publicUrl: config.publicUrl, limitBytes: config.storageLimitMb * 1048576, maxFileBytes: config.maxFileMb * 1048576, usedBy: db.storedBytes, now })
   const files = createFiles({ db, storage, settings: config, log, now })
   const code = setupCode(db, dir)
-  const web = createApp({
+  const web = createApp({ ...(bodyMs ? { bodyMs } : {}),
     db, mailer, config, log, now, scheduler, storage, files,
     // onServer: APP_ENV production (cookies __Host- and Secure); trustProxy: every caller is the proxy (TRUST_PROXY=always)
     session: createSession({ net, cookie: SESSION_COOKIE, appEnv: onServer ? 'production' : '', trustProxy: trustProxy ? 'always' : 'never' }),

@@ -104,7 +104,7 @@ test('an owner writes and shares; a person confirms their card, waits while it i
     data = sam.data
     assert.equal(mailer.sent.at(-1).to, 'sam@example.test')
     assert.equal(mailer.sent.at(-1).subject, 'You were chosen as a trusted person in a Lantern')
-    assert.match(mailer.sent.at(-1).text, /Olive chose you/)
+    assert.match(mailer.sent.at(-1).text, /Olive trusts you with a key/)
     assert.doesNotMatch(mailer.sent.at(-1).text, new RegExp(sam.envelope.cardCode))
     const ben = await addPerson(owner, master, data, { name: 'Ben', email: 'ben@example.test' })
     data = ben.data

@@ -3,7 +3,9 @@
   --night: #14122b; --night-2: #1d1a3b; --night-3: #2a2550;
   --flame: #f6a43a; --flame-2: #ffc861; --brass: #e9c27a; --cream: #f7f0e3;
   --ink: #221d33; --muted: #625b73; --paper: #fbf7f0; --card: #fff; --line: #e4dccd;
-  --accent: #b4621a; --accent-fg: #fff; --error: #a3192e; --ok: #1d6b3a; --warn: #8a5a00;
+  /* The accent carries white text (buttons, also brightened under the pointer) and is itself text (links) on --paper: 4.5:1
+     or more, test/contrast.test.js. */
+  --accent: #a45817; --accent-fg: #fff; --error: #a3192e; --ok: #1d6b3a; --warn: #8a5a00;
   --radius: 14px;
   /* Keyboard focus: the accent on the page (at least 3:1 against it in both schemes), lamplight on the night-blue parts. */
   --focus: var(--accent); --ui-accent: var(--accent);
@@ -36,6 +38,8 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 /* ---- header: night blue in both schemes. The landing page's is <ui-topbar> (ui/topbar.css): lamplight for its focus
    rings, night blue behind its menus. */
 header.top { display: flex; align-items: center; gap: 1rem; padding: .75rem clamp(1rem, 3vw, 2rem); background: var(--night); color: var(--cream); flex-wrap: wrap; }
+/* Keyboard focus on the night-blue parts is lamplight: the page's accent is too dark to see there. */
+header.top, .hero, .security, .final, .welcome { --focus: var(--flame); }
 header.top a { color: var(--cream); }
 header.top.landing-top { display: block; padding: 0; --ui-accent: var(--flame); --ui-topbar-bg: var(--night-2); }
 .brand { display: inline-flex; align-items: center; gap: .5rem; font-family: var(--serif); font-size: 1.3rem; font-weight: 600; text-decoration: none; }
@@ -106,6 +110,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: .4rem; }
 /* the card (ui-landing.css .ui-card): the account in the page's accent, Google's own button colours */
 .ui-card { font-family: var(--sans); }
 .ui-card-title { font-family: var(--serif); font-size: 1.5rem; }
+.ui-card-text { color: var(--muted); opacity: 1; } /* not see-through: the accent words in it stay readable */
 .ui-card-text em { font-style: normal; font-weight: 600; color: var(--accent); }
 .ui-card-small { font-size: .85rem; text-align: center; }
 .ui-btn-google { background: #fff; border-color: #747775; color: #1f1f1f; }
@@ -202,6 +207,18 @@ ui-dialog .panel h3 { margin-block: 0 .5rem; font-size: 1.15rem; }
 .code-block { margin: 1.2rem 0; padding: 1.1rem 1.2rem; border: 2px dashed var(--brass); border-radius: var(--radius); background: var(--card); text-align: center; }
 .code-block figcaption { color: var(--muted); font-size: .9rem; margin-block-end: .4rem; }
 .code { display: block; font-size: clamp(1.05rem, 3.2vw, 1.5rem); letter-spacing: .06em; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+/* a passphrase as words: the suggestion, and once more beside the recovery code */
+.words { display: block; font: 600 clamp(1.35rem, 5vw, 2rem)/1.35 var(--serif); word-spacing: .18em; text-wrap: balance; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.words:focus { outline: none; }
+.field .code-block { margin: 0; }
+.code-block .actions { justify-content: center; margin-block-start: .9rem; }
+.panel.two-keys { display: grid; padding: 0; }
+.two-keys > div { padding: 1rem clamp(1rem, 4vw, 1.4rem); }
+.two-keys > div + div { border-block-start: 1px solid var(--line); }
+.two-keys h2 { font: 600 1rem/1.4 var(--sans); margin: 0 0 .2rem; }
+.two-keys p { margin: 0; }
+.two-keys .words { font-size: clamp(1.2rem, 4.5vw, 1.5rem); }
+.two-keys .code { font-size: clamp(.95rem, 3.4vw, 1.25rem); letter-spacing: .03em; }
 .progress-row { display: flex; align-items: center; gap: .8rem; color: var(--muted); margin-block: 1.4rem .6rem; }
 progress { flex: 1; height: .6rem; accent-color: var(--flame); }
 .sections { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
@@ -232,7 +249,7 @@ progress { flex: 1; height: .6rem; accent-color: var(--flame); }
 .activity { list-style: none; padding: 0; display: grid; gap: .5rem; }
 .activity li { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr; gap: 1rem; padding-block: .5rem; border-block-end: 1px solid var(--line); }
 .activity time { color: var(--muted); font-size: .92rem; }
-.keycard { overflow-wrap: anywhere; --focus: #b4621a; max-width: 34rem; margin: 1.5rem 0; padding: 1.6rem 1.8rem; border-radius: 18px; background: var(--cream); color: #221d33; border: 2px solid var(--brass); box-shadow: 0 12px 30px rgba(20, 18, 43, .18); }
+.keycard { overflow-wrap: anywhere; --focus: #a45817; max-width: 34rem; margin: 1.5rem 0; padding: 1.6rem 1.8rem; border-radius: 18px; background: var(--cream); color: #221d33; border: 2px solid var(--brass); box-shadow: 0 12px 30px rgba(20, 18, 43, .18); }
 .keycard header { display: flex; justify-content: space-between; align-items: baseline; border-block-end: 1px solid #d9c9a6; padding-block-end: .6rem; }
 .keycard .hint { color: #625b73; }
 .keycard-brand { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; }
@@ -384,23 +401,24 @@ fieldset.files { min-width: 0; gap: .7rem; }
 .welcome .hint { color: #cfc4b0; margin: 0; }
 /* the heading takes focus when a step opens (screen readers start there); it is not a control, so no ring around it */
 .welcome h1:focus-visible, .setup-steps ~ h1:focus-visible { outline: none; }
-.how { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: .9rem; }
-.how li { display: grid; grid-template-columns: auto 1fr; gap: .9rem; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem; }
+/* the lists of "how it works" inside the app. Lists only: the front page has a section with the same class. */
+:is(ul, ol).how { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: .9rem; }
+:is(ul, ol).how li { display: grid; grid-template-columns: auto 1fr; gap: .9rem; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem; }
 .how-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: color-mix(in srgb, var(--card) 75%, var(--flame)); font-size: 1.3rem; }
-.how h2 { margin: 0 0 .15rem; font-size: 1.05rem; }
-.how p { margin: 0; color: var(--muted); }
+:is(ul, ol).how h2 { margin: 0 0 .15rem; font-size: 1.05rem; }
+:is(ul, ol).how p { margin: 0; color: var(--muted); }
 .holds h2 { font-size: 1rem; margin-block: 0 .6rem; color: var(--muted); font-weight: 600; }
 .cat-chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .45rem; }
 .cat-chips li { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: .3rem .8rem; font-size: .95rem; }
 .trust { margin-block: 1rem 0; }
 .label-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .show-pass { font-weight: 600; }
-.meter-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
+.meter-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; }
 .meter-bars span { height: .4rem; border-radius: 999px; background: var(--line); }
-.meter-bars[data-level="1"] span:nth-child(-n+1) { background: var(--warn); }
-.meter-bars[data-level="2"] span:nth-child(-n+2) { background: var(--flame); }
-.meter-bars[data-level="3"] span { background: var(--ok); }
+.meter-bars .on { background: var(--flame); }
+.meter-bars.full span { background: var(--ok); }
 .hint.good { color: var(--ok); }
+.hint.bad { color: var(--error); }
 .why { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: .2rem 1rem; }
 .why summary { cursor: pointer; font-weight: 600; padding-block: .6rem; }
 .why p { margin: 0 0 .8rem; color: var(--muted); }
@@ -429,12 +447,12 @@ fieldset.files { min-width: 0; gap: .7rem; }
 }
 @media (max-width: 600px) {
   .choices { grid-template-columns: 1fr 1fr; }
-  .how li { padding: .8rem .9rem; gap: .75rem; }
+  :is(ul, ol).how li { padding: .8rem .9rem; gap: .75rem; }
   .signed-in { margin-block-start: 1.2rem; }
 }
 .pass-rule { color: var(--ink); font-size: .95rem; }
 .keycard-help { margin-block: 1rem; }
-.keycard-help .how { margin-block: .6rem 1rem; }
+.keycard-help :is(ul, ol).how { margin-block: .6rem 1rem; }
 .keycard-steps { font-weight: 600; margin-block-end: .2rem; }
 
 /* ---- the overview, the setup guide and the navigation (pills with icons; icons only where there is room) */

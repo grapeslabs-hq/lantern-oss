@@ -77,6 +77,8 @@ sudo ./scripts/deploy.sh --rollback         # the release before
 
 If a new release does not answer its health check, the previous one is put back by itself.
 
+What each update changes is in [CHANGELOG.md](CHANGELOG.md).
+
 ## Backup and restore
 
 ```bash

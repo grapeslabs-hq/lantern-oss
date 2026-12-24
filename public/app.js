@@ -5,6 +5,7 @@ import { translator, langHeaders } from './ui/i18n.js'
 import * as C from './crypto.js'
 import { CATEGORIES } from './categories.js'
 import { fileViews } from './entry-files.js'
+import * as P from './passphrase.js'
 
 const lang = document.documentElement.lang || 'en'
 const loadLocale = (code) => fetch(`/locales/${code}.json`).then((r) => r.json())
@@ -14,12 +15,6 @@ const csrf = document.querySelector('meta[name="lantern-csrf"]')?.content || ''
 const main = document.getElementById('app')
 const mode = document.body.dataset.mode
 const LOCK_AFTER_MS = 20 * 60e3
-// A passphrase is several words, not one password: at least 5 words and 22 characters, with spaces between the words.
-const MIN_WORDS = 5
-const MIN_CHARS = 22
-const wordsIn = (text) => text.trim().split(/\s+/).filter(Boolean).length
-const passphraseOk = (text) => wordsIn(text) >= MIN_WORDS && text.trim().length >= MIN_CHARS
-const tooShort = () => new ApiError(400, 'pass', t('setup.pass.too_short', { words: MIN_WORDS, count: MIN_CHARS }))
 
 // ---- small helpers
 
@@ -73,8 +68,10 @@ const files = fileViews({ h, t, lang, api, keepAlive: () => keepAlive(), ApiErro
 
 /** Shows the view `nodes` in <main>, with a notice above when there is one, and moves focus to its heading. */
 let notice = null
+let views = 0 // how many views were shown: what was waiting for something sees that another one came
 function show(...nodes) {
   const parts = nodes.flat(Infinity).filter((n) => n !== null && n !== undefined && n !== false)
+  views++
   files.release() // the view goes: opened files are forgotten, uploads and downloads stop
   main.replaceChildren(...(notice ? [h('p', { class: `notice ${notice.kind}`, role: notice.kind === 'error' ? 'alert' : 'status' }, notice.text)] : []), ...parts)
   notice = null
@@ -255,6 +252,145 @@ function heldList() {
     h('ul', { class: 'plain' }, S.me.held.map((x) => h('li', {}, h('a', { href: `/k/${x.id}` }, t('app.held.item', { owner: x.ownerName })), ' ', h('span', { class: `pill ${x.state}` }, label[x.state])))))
 }
 
+// ---- a passphrase: choosing one, and typing it
+
+/** A field for a passphrase: shown as text, it must not be corrected, capitalised or sent to a spelling service. */
+const passInput = (attrs) => h('input', { autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', ...attrs })
+
+/** "Show" / "Hide" for a passphrase field. */
+function showToggle(input) {
+  const b = h('button', { type: 'button', class: 'linklike show-pass', 'aria-controls': input.id })
+  const paint = () => { b.textContent = input.type === 'password' ? t('setup.pass.show') : t('setup.pass.hide') }
+  b.addEventListener('click', () => { input.type = input.type === 'password' ? 'text' : 'password'; paint() })
+  paint()
+  return b
+}
+
+/** The words to suggest from, in the page's language; [] when they cannot be loaded (then people write their own). */
+let words = null
+function loadWords() {
+  if (words) return words
+  const stop = new AbortController() // not AbortSignal.timeout: Safari 15 has none
+  const timer = setTimeout(() => stop.abort(), 4000)
+  words = fetch(`/words/${lang}.txt`, { signal: stop.signal })
+    .then((r) => (r.ok ? r.text() : '')).then(P.parseWords).catch((e) => { console.error(e); return [] })
+    .then((list) => { clearTimeout(timer); if (!list.length) words = null; return list }) // the next time asks again
+  return words
+}
+
+/**
+ * Choosing a passphrase: words Lantern suggests, or one's own, which is typed once and stays visible. `draft` keeps the
+ * choice while the person moves between steps: { pass, words, own }. `before` and `after` are what the step shows around it
+ * (their fields keep what was typed), `use` the words of the button for the suggested ones, `check(suggested)` may refuse with
+ * an ApiError, `done(passphrase)` gets the result. `reread`: one's own passphrase is not shown again later, so one that was
+ * hidden while typing is shown before it is used. Returns the nodes to show.
+ */
+async function choosePassphrase({ draft, before = [], after = [], actions = [], kept = null, use, next, reread = false, check = () => {}, done }) {
+  const list = await loadWords()
+  if (!list.length) draft.own = true
+  const lead = h('p', { class: 'lead' })
+  const form = h('form', { class: 'stack', novalidate: true })
+  let value = () => ''
+  let refuse = () => {}
+  let reveal = () => false
+  const turn = (own) => { draft.own = own; paint(); form.querySelector(own ? '#new-pass' : '.words')?.focus() }
+
+  function suggested() {
+    draft.words ||= P.suggest(list)
+    const text = h('output', { class: 'words', translate: 'no', tabindex: -1 }, draft.words)
+    let copy = copyButton(() => draft.words, t('setup.words.copy'))
+    const otherWords = () => {
+      draft.words = P.suggest(list)
+      text.textContent = draft.words
+      const fresh = copyButton(() => draft.words, t('setup.words.copy')) // "Copied" was about the words before these
+      copy.replaceWith(fresh)
+      copy = fresh
+      if (kept) kept.querySelector('input').checked = false // they kept the words before these
+    }
+    value = () => draft.words
+    lead.textContent = t('setup.words.lead', { count: P.SUGGESTED_WORDS })
+    return [
+      h('div', { class: 'field' },
+        h('span', { class: 'label' }, t('setup.pass.label')),
+        h('div', { class: 'code-block' }, text,
+          h('div', { class: 'actions' },
+            h('button', { type: 'button', class: 'button ghost', onclick: otherWords }, t('setup.words.again')),
+            copy)),
+        h('span', { class: 'hint' }, t('setup.words.keep'))),
+      kept,
+      h('div', { class: 'actions' }, h('button', { class: 'button big' }, use),
+        h('button', { type: 'button', class: 'linklike', onclick: () => turn(true) }, t('setup.words.own')), actions),
+    ]
+  }
+
+  function ownWords() {
+    const input = passInput({ id: 'new-pass', type: 'text', autocomplete: 'new-password', enterkeyhint: 'done', value: draft.pass, 'aria-describedby': 'meter-text' })
+    const bars = h('span', { class: 'meter-bars', 'aria-hidden': 'true' }, Array.from({ length: P.MIN_WORDS }, () => h('span')))
+    const meter = h('span', { id: 'meter-text', class: 'hint', 'aria-live': 'polite' })
+    const update = () => {
+      const j = P.judge(input.value)
+      draft.pass = input.value
+      bars.classList.toggle('full', j.ok)
+      ;[...bars.children].forEach((bar, i) => bar.classList.toggle('on', i < j.words))
+      meter.textContent = passText(j)
+      meter.className = `hint${j.ok ? ' good' : ''}`
+      input.removeAttribute('aria-invalid')
+    }
+    // what is missing, beside the field: a notice above the form would move it while the person types
+    refuse = (j) => {
+      meter.textContent = j.kind === 'short' ? passText(j) : t('setup.meter.empty', { words: P.MIN_WORDS })
+      meter.className = 'hint bad'
+      input.setAttribute('aria-invalid', 'true')
+      input.focus()
+    }
+    const toggle = showToggle(input)
+    reveal = () => {
+      if (input.type === 'text') return false
+      toggle.click()
+      meter.textContent = t('newpass.check')
+      meter.className = 'hint bad'
+      input.focus()
+      return true
+    }
+    input.addEventListener('input', update)
+    update()
+    value = () => input.value
+    lead.textContent = t('setup.own.lead')
+    return [
+      h('div', { class: 'field' }, h('span', { class: 'label-row' }, h('label', { class: 'label', for: 'new-pass' }, t('setup.pass.label')), toggle), input, bars, meter),
+      h('div', { class: 'actions' }, h('button', { class: 'button big' }, next),
+        list.length ? h('button', { type: 'button', class: 'linklike', onclick: () => turn(false) }, t('setup.words.suggest')) : null, actions),
+    ]
+  }
+
+  const paint = () => form.replaceChildren(...[before, draft.own ? ownWords() : suggested(), after].flat(Infinity).filter(Boolean))
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault()
+    const button = form.querySelector('.button.big')
+    if (button.disabled) return
+    button.disabled = true
+    main.querySelector(':scope > .notice.error')?.remove()
+    try {
+      check(!draft.own)
+      const j = P.judge(value())
+      if (draft.own && !j.ok) return refuse(j)
+      if (draft.own && reread && reveal()) return
+      await done(value())
+    } catch (e) { report(e) } finally { button.disabled = false }
+  })
+  paint()
+  return [lead, form]
+}
+
+/** What to say about a passphrase someone writes (P.judge). */
+function passText({ kind, words: have }) {
+  if (kind === 'manager') return t('setup.meter.manager')
+  if (kind === 'words') return t('setup.meter.ok')
+  if (kind === 'short') return t('setup.meter.longer')
+  if (kind === 'count') return t('setup.meter.count', { have, words: P.MIN_WORDS })
+  return t('setup.meter.empty', { words: P.MIN_WORDS })
+}
+
 // ---- creating a Lantern
 
 const SETUP_STEPS = 4
@@ -268,13 +404,13 @@ function stepHead(n) {
 
 /**
  * Creating a Lantern, in four short steps: a welcome that says what this is, the name and passphrase, the check-in rhythm
- * (with what it means, day by day), and the recovery code. Nothing is sent to the server until the last step: the keys are
+ * (with what it means, day by day), and the passphrase once more beside the recovery code, to write both down. Nothing is sent to the server until the last step: the keys are
  * made here from the passphrase, which never leaves this page.
  */
 function viewSetup() {
   const user = S.me.user || {}
   const full = (user.fullName || user.name || '').trim()
-  const draft = { name: full.includes('@') ? '' : full, pass: '', again: '', days: S.me.defaults.checkin }
+  const draft = { name: full.includes('@') ? '' : full, pass: '', words: '', own: false, chosen: '', days: S.me.defaults.checkin }
   const first = draft.name.split(/\s+/)[0]
 
   // Say who is signed in, and let them sign out to use another account.
@@ -286,6 +422,7 @@ function viewSetup() {
 
   function welcome() {
     setTitle(t('setup.title'))
+    loadWords() // the next step suggests a passphrase from them
     const how = [
       ['✍️', t('setup.how.write.title'), t('setup.how.write.text')],
       ['🤝', t('setup.how.people.title'), t('setup.how.people.text')],
@@ -297,7 +434,7 @@ function viewSetup() {
         h('img', { class: 'welcome-lantern', src: '/lantern.svg', alt: '', width: 72, height: 72 }),
         h('h1', { tabindex: -1 }, first ? t('setup.welcome.title', { name: first }) : t('setup.welcome.title_anon')),
         h('p', { class: 'lead' }, t('setup.welcome.lead')),
-        h('p', { class: 'welcome-cta' }, h('button', { type: 'button', class: 'button big', onclick: () => secure() }, t('setup.begin'))),
+        h('p', { class: 'welcome-cta' }, h('button', { type: 'button', class: 'button big', onclick: (ev) => { ev.currentTarget.disabled = true; secure() } }, t('setup.begin'))),
         h('p', { class: 'hint' }, t('setup.welcome.time'))),
       h('ol', { class: 'how' }, how.map(([icon, title, text]) => h('li', {},
         h('span', { class: 'how-icon', 'aria-hidden': 'true' }, icon),
@@ -310,56 +447,23 @@ function viewSetup() {
       heldList())
   }
 
-  function secure() {
-    setTitle(t('setup.secure.title'))
+  async function secure() {
+    const at = views
     const name = h('input', { type: 'text', maxlength: 100, autocomplete: 'name', autocapitalize: 'words', enterkeyhint: 'next', value: draft.name, required: true })
-    const pass = h('input', { type: 'password', autocomplete: 'new-password', required: true, enterkeyhint: 'next', value: draft.pass, placeholder: t('setup.pass.placeholder', { words: MIN_WORDS }), 'aria-describedby': 'pass-rule meter-text' })
-    const again = h('input', { type: 'password', autocomplete: 'new-password', required: true, enterkeyhint: 'done', value: draft.again, 'aria-describedby': 'match-text' })
-    const bars = h('span', { class: 'meter-bars', 'aria-hidden': 'true', 'data-level': '0' }, h('span'), h('span'), h('span'))
-    const meterText = h('span', { id: 'meter-text', class: 'hint' })
-    const matchText = h('span', { id: 'match-text', class: 'hint' })
-    const grade = (text) => (!passphraseOk(text) ? 0 : text.trim().length < 30 ? 1 : text.trim().length < 40 ? 2 : 3)
-    const update = () => {
-      const len = pass.value.trim().length
-      const level = grade(pass.value)
-      bars.dataset.level = String(level)
-      meterText.textContent = level === 0 ? t('setup.meter.short', { haveWords: Math.min(wordsIn(pass.value), MIN_WORDS), words: MIN_WORDS, have: Math.min(len, MIN_CHARS), count: MIN_CHARS }) : level === 1 ? t('setup.meter.ok') : t('setup.meter.good')
-      meterText.className = `hint${level ? ' good' : ''}`
-      matchText.textContent = !again.value ? '' : again.value === pass.value ? t('setup.match.yes') : t('setup.match.no')
-      matchText.className = `hint${again.value && again.value === pass.value ? ' good' : ''}`
-    }
-    pass.addEventListener('input', update)
-    again.addEventListener('input', update)
-    const toggle = h('button', { type: 'button', class: 'linklike show-pass', 'aria-controls': 'new-pass', 'aria-pressed': 'false' }, t('setup.pass.show'))
-    pass.id = 'new-pass'
-    toggle.addEventListener('click', () => {
-      const shown = pass.type === 'password'
-      pass.type = again.type = shown ? 'text' : 'password'
-      toggle.textContent = shown ? t('setup.pass.hide') : t('setup.pass.show')
-      toggle.setAttribute('aria-pressed', String(shown))
+    name.addEventListener('input', () => { draft.name = name.value.trim() })
+    const choice = await choosePassphrase({
+      draft,
+      before: [field(t('setup.name.label'), name, t('setup.name.hint'))],
+      after: [h('details', { class: 'why' }, h('summary', {}, t('setup.why.summary')), h('p', {}, t('setup.why.text')))],
+      actions: [h('button', { type: 'button', class: 'button ghost', onclick: () => welcome() }, t('common.back'))],
+      use: t('setup.words.use'),
+      next: t('setup.next'),
+      check: () => { if (!draft.name) throw new ApiError(400, 'name', t('api.name_required')) },
+      done: (pass) => { draft.chosen = pass; rhythm() },
     })
-    const form = h('form', { class: 'stack', novalidate: true },
-      field(t('setup.name.label'), name, t('setup.name.hint')),
-      h('div', { class: 'field' },
-        h('span', { class: 'label-row' }, h('label', { class: 'label', for: 'new-pass' }, t('setup.pass.label')), toggle),
-        h('span', { id: 'pass-rule', class: 'hint pass-rule' }, t('setup.pass.hint', { words: MIN_WORDS, count: MIN_CHARS })),
-        pass, bars, meterText),
-      h('div', { class: 'field' }, h('label', { class: 'label' }, t('setup.again.label'), ' ', again), matchText),
-      h('details', { class: 'why' }, h('summary', {}, t('setup.why.summary')), h('p', {}, t('setup.why.text'))),
-      h('p', { class: 'actions' },
-        h('button', { class: 'button big' }, t('setup.next')),
-        h('button', { type: 'button', class: 'button ghost', onclick: () => { keep(); welcome() } }, t('common.back'))))
-    const keep = () => { draft.name = name.value.trim(); draft.pass = pass.value; draft.again = again.value }
-    form.addEventListener('submit', (ev) => {
-      ev.preventDefault()
-      if (!name.value.trim()) return report(new ApiError(400, 'name', t('api.name_required')))
-      if (!passphraseOk(pass.value)) return report(tooShort())
-      if (pass.value !== again.value) return report(new ApiError(400, 'pass', t('setup.pass.mismatch')))
-      keep()
-      rhythm()
-    })
-    show(stepHead(2), h('h1', { tabindex: -1 }, t('setup.secure.title')), h('p', { class: 'lead' }, t('setup.secure.lead')), form)
-    update()
+    if (views !== at) return // another view came while the words were loading
+    setTitle(t('setup.secure.title'))
+    show(stepHead(2), h('h1', { tabindex: -1 }, t('setup.secure.title')), choice)
   }
 
   function rhythm() {
@@ -394,10 +498,11 @@ function viewSetup() {
       button.disabled = true
       button.textContent = t('setup.sealing')
       try {
-        const keys = await C.createVaultKeys(draft.pass)
+        const pass = draft.chosen
+        const keys = await C.createVaultKeys(pass)
         const settings = { name: draft.name, checkinDays: draft.days }
-        draft.pass = draft.again = ''
-        viewRecovery(keys, settings)
+        draft.pass = draft.words = draft.chosen = ''
+        viewKeys(keys, settings, pass)
       } catch (e) { report(e); button.disabled = false; button.textContent = t('setup.create') }
     })
     const why = [
@@ -417,24 +522,26 @@ function viewSetup() {
   welcome()
 }
 
-/** The recovery code, shown once. The Lantern is created only after the owner says they kept it. */
-function viewRecovery(keys, settings) {
-  setTitle(t('recovery.title'))
+/**
+ * The passphrase once more and the recovery code, which is shown only now: people write both down in one go. The Lantern
+ * is created only after the owner says they kept them.
+ */
+function viewKeys(keys, settings, pass) {
+  setTitle(t('keys.title'))
   const ok = h('input', { type: 'checkbox' })
+  const one = (label, value, cls, ...hints) => h('div', {}, h('h2', {}, label), h('p', { class: cls, translate: 'no' }, value), hints.map((text) => h('p', { class: 'hint' }, text)))
   show(
     stepHead(SETUP_STEPS),
-    h('h1', { tabindex: -1 }, t('recovery.title')),
-    h('p', { class: 'lead' }, t('recovery.lead')),
-    h('ul', { class: 'how' }, [['👤', t('recovery.who.title'), t('recovery.who.text')], ['🛟', t('recovery.what.title'), t('recovery.what.text')]].map(([icon, title, text]) => h('li', {},
-      h('span', { class: 'how-icon', 'aria-hidden': 'true' }, icon),
-      h('div', {}, h('h2', {}, title), h('p', {}, text))))),
-    codeBlock(keys.recoveryCode, t('recovery.code_label')),
-    h('p', { class: 'hint' }, t('recovery.where')),
-    h('p', { class: 'hint' }, t('recovery.once')),
-    h('p', { class: 'actions no-print' }, copyButton(keys.recoveryCode), h('button', { type: 'button', class: 'button ghost', onclick: () => window.print() }, t('app.print'))),
-    h('label', { class: 'check no-print' }, ok, ' ', t('recovery.confirm')),
+    h('h1', { tabindex: -1 }, t('keys.title')),
+    h('p', { class: 'lead' }, t('keys.lead')),
+    h('div', { class: 'panel two-keys' },
+      one(t('setup.pass.label'), pass, 'words', t('keys.pass')),
+      one(t('recovery.code_label'), keys.recoveryCode, 'code', t('keys.code'), t('recovery.once'))),
+    h('p', { class: 'hint' }, t('keys.where')),
+    h('p', { class: 'actions no-print' }, copyButton(() => keys.recoveryCode, t('recovery.copy')), h('button', { type: 'button', class: 'button ghost', onclick: () => window.print() }, t('app.print'))),
+    h('label', { class: 'check no-print' }, ok, ' ', t('keys.confirm')),
     h('p', { class: 'no-print' }, action(t('recovery.continue'), async () => {
-      if (!ok.checked) throw new ApiError(400, 'confirm', t('recovery.confirm_first'))
+      if (!ok.checked) throw new ApiError(400, 'confirm', t('keys.confirm_first'))
       const data = await api('POST', '/api/vault', { crypto: keys.crypto, proof: await C.proofOf(keys.master), name: settings.name, checkinDays: settings.checkinDays, graceDays: S.me.defaults.grace, waitDays: S.me.defaults.wait, allowRequests: true })
       S.me = await api('GET', '/api/me')
       S.data = data
@@ -444,11 +551,11 @@ function viewRecovery(keys, settings) {
     }, 'button big')))
 }
 
-/** A button that copies `text` (the recovery code: on a phone, selecting it by hand is the hard part). */
-function copyButton(text) {
-  const b = h('button', { type: 'button', class: 'button ghost' }, t('recovery.copy'))
+/** A button that copies what `text()` gives (on a phone, selecting a code by hand is the hard part). */
+function copyButton(text, label) {
+  const b = h('button', { type: 'button', class: 'button ghost' }, label)
   b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(text); b.textContent = t('card.copied') } catch { b.textContent = t('recovery.copy_failed') }
+    try { await navigator.clipboard.writeText(text()); b.textContent = t('card.copied') } catch { b.textContent = t('recovery.copy_failed') }
   })
   return b
 }
@@ -463,13 +570,17 @@ function viewUnlock(useRecovery = false) {
   setTitle(t('unlock.title'))
   const input = useRecovery
     ? h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', class: 'mono', placeholder: 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXXX', required: true })
-    : h('input', { type: 'password', autocomplete: 'current-password', enterkeyhint: 'go', required: true })
+    // macOS turns every keyboard but the Latin ones off in a hidden field, and the words suggested in Hindi are in Devanagari
+    : passInput({ type: lang === 'hi' ? 'text' : 'password', autocomplete: 'current-password', enterkeyhint: 'go', required: true })
+  input.id = 'unlock-input'
   const form = h('form', { class: 'stack narrow' },
-    field(useRecovery ? t('unlock.recovery.label') : t('unlock.pass.label'), input),
+    useRecovery
+      ? field(t('unlock.recovery.label'), input)
+      : h('div', { class: 'field' }, h('span', { class: 'label-row' }, h('label', { class: 'label', for: input.id }, t('unlock.pass.label')), showToggle(input)), input),
     h('p', {}, h('button', { class: 'button big' }, t('unlock.button'))))
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault()
-    const button = form.querySelector('button')
+    const button = form.querySelector('.button.big') // not the first button: that is the field's Show
     button.disabled = true
     button.textContent = t('unlock.opening')
     const crypto = S.data.vault.crypto
@@ -478,15 +589,14 @@ function viewUnlock(useRecovery = false) {
       button.disabled = false
       button.textContent = t('unlock.button')
       input.select()
-      return report(new ApiError(403, 'wrong', useRecovery ? t('unlock.recovery.wrong') : t('unlock.pass.wrong')))
+      return report(new ApiError(403, 'wrong', useRecovery ? t('unlock.recovery.wrong') : input.type === 'password' ? t('unlock.pass.wrong') : t('unlock.pass.wrong_shown')))
     }
     try {
       await unlocked(master)
-      if (useRecovery) return viewNewPassphrase(true)
+      if (useRecovery) return await viewNewPassphrase(true)
       route()
     } catch (e) { report(e) }
   })
-  input.id = 'unlock-input'
   show(
     nav('home', { locked: true }),
     h('h1', { tabindex: -1 }, t('home.title', { name: S.data.vault.ownerName })),
@@ -996,27 +1106,34 @@ function closeSettings() {
   dialog.replaceChildren()
 }
 
-/** A new passphrase (from settings, or after unlocking with the recovery code). The recovery code stays as it is. */
-function viewNewPassphrase(afterRecovery) {
+/**
+ * A new passphrase (from settings, or after unlocking with the recovery code). The recovery code stays as it is. Suggested
+ * words are not shown again after this, so the person first says they kept them.
+ */
+async function viewNewPassphrase(afterRecovery) {
+  const at = views
+  const kept = h('input', { type: 'checkbox' })
+  const choice = await choosePassphrase({
+    draft: { pass: '', words: '', own: false },
+    kept: h('label', { class: 'check' }, kept, ' ', t('newpass.kept')),
+    use: t('setup.words.use'),
+    next: t('newpass.save'),
+    reread: true,
+    check: (suggested) => { if (suggested && !kept.checked) throw new ApiError(400, 'confirm', t('newpass.kept_first')) },
+    done: async (pass) => {
+      const crypto = await C.wrapMaster(S.master, pass, null, { keep: S.data.vault.crypto })
+      await apply(await api('PUT', '/api/vault/crypto', { crypto, kind: 'passphrase_changed', proof: await proof() }))
+      say(t('newpass.saved'))
+      go('#/')
+    },
+  })
+  if (!S.master || views !== at) return // locked, or somewhere else, while the words were loading
   setTitle(t('newpass.title'))
-  const pass = h('input', { type: 'password', autocomplete: 'new-password', placeholder: t('setup.pass.placeholder', { words: MIN_WORDS }) })
-  const again = h('input', { type: 'password', autocomplete: 'new-password' })
   show(
     afterRecovery ? null : nav('settings'),
     h('h1', { tabindex: -1 }, t('newpass.title')),
     h('p', {}, afterRecovery ? t('newpass.after_recovery') : t('newpass.lead')),
-    h('form', { class: 'stack narrow', onsubmit: submitWithFirstButton },
-      field(t('setup.pass.label'), pass, t('setup.pass.hint', { words: MIN_WORDS, count: MIN_CHARS })),
-      field(t('setup.again.label'), again),
-      h('p', {}, action(t('newpass.save'), async () => {
-        if (!passphraseOk(pass.value)) throw tooShort()
-        if (pass.value !== again.value) throw new ApiError(400, 'pass', t('setup.pass.mismatch'))
-        const crypto = await C.wrapMaster(S.master, pass.value, null, { keep: S.data.vault.crypto })
-        await apply(await api('PUT', '/api/vault/crypto', { crypto, kind: 'passphrase_changed', proof: await proof() }))
-        say(t('newpass.saved'))
-        go('#/')
-      }, 'button big'))))
-  pass.focus()
+    choice)
 }
 
 // ---- activity
