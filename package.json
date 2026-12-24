@@ -1,0 +1,19 @@
+{
+  "name": "lantern",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What your family needs if you are gone: sealed in your browser, opened for the people you chose.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "node scripts/build-guide.mjs && node scripts/check-locales.mjs",
+    "start": "node scripts/build-guide.mjs && node server/index.js",
+    "test": "npm run build && node --test test/*.test.js"
+  },
+  "dependencies": {
+    "nodemailer": "11.1.0"
+  }
+}

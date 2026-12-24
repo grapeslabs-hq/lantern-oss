@@ -1,0 +1,11 @@
+# secrets and local settings
+.env
+.env.*
+!.env.example
+
+# local data and build output
+data/
+node_modules/
+# compiled from guide/*.md by npm run build
+public/guide/
+.DS_Store

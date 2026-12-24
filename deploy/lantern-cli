@@ -1,0 +1,5 @@
+#!/bin/sh
+# Manage accounts on the server: sudo lantern-cli users (server/cli.js lists the commands).
+cd / || exit 1
+exec runuser -u lantern -- env LANTERN_ENV_FILE=/etc/lantern/lantern.env DATA_DIR=/var/lib/lantern APP_ENV=production \
+  /opt/nodejs/bin/node /opt/lantern/current/server/cli.js "$@"

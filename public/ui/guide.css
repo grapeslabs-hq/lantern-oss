@@ -1,0 +1,74 @@
+/* Styles of <ui-guide>. */
+ui-guide { display: block; line-height: 1.5; }
+ui-guide .glg { min-width: 0; }
+ui-guide .glg-status { margin: 12px 0; opacity: .75; }
+
+/* The list of topics */
+ui-guide .glg-list { list-style: none; margin: 0; padding: 0; display: grid; }
+ui-guide .glg-topic-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 10px 4px;
+  font: inherit; color: inherit; text-align: start; background: none; border: 0;
+  border-block-end: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  cursor: pointer; touch-action: manipulation;
+}
+ui-guide .glg-topic-btn:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+ui-guide .glg-topic-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+ui-guide .glg-chev { flex: none; width: 8px; height: 8px; border-block-start: 2px solid currentColor; border-inline-end: 2px solid currentColor; transform: rotate(45deg); opacity: .5; }
+ui-guide .glg-chev:dir(rtl) { transform: rotate(-135deg); }
+
+/* An article */
+ui-guide .glg-back {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 4px; padding: 0 8px 0 0;
+  font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; opacity: .8;
+}
+ui-guide .glg-back:hover { opacity: 1; text-decoration: underline; }
+ui-guide .glg-title { margin: 4px 0 12px; font-size: 1.25rem; line-height: 1.3; outline: none; overflow-wrap: anywhere; }
+ui-guide .glg-body { overflow-wrap: anywhere; }
+ui-guide .glg-body p, ui-guide .glg-body ul, ui-guide .glg-body ol { margin: 0 0 12px; }
+ui-guide .glg-body ul, ui-guide .glg-body ol { padding-inline-start: 1.4em; }
+ui-guide .glg-body li { margin-block: 4px; }
+ui-guide .glg-body h3 { margin: 20px 0 8px; font-size: 1rem; line-height: 1.35; }
+ui-guide .glg-body code { padding: 1px 5px; font-size: .9em; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); }
+ui-guide .glg-body a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* the retry button */
+ui-guide .glg-btn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font: inherit; font-weight: 600; text-decoration: none; color: inherit;
+  background: none; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: var(--ui-radius, 12px); cursor: pointer; touch-action: manipulation;
+}
+ui-guide .glg-btn:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+
+/* the heading only takes focus from a script, as Settings' heading does */
+ui-guide .glg-title:focus { outline: none; }
+ui-guide button:focus-visible, ui-guide a:focus-visible {
+  outline: 2px solid var(--ui-accent, currentColor); outline-offset: 2px;
+}
+
+/* launcher: one row in Settings that opens the guide in a dialog of its own */
+ui-guide[launcher] { display: block; }
+ui-guide .glg-launch { border-block-start: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+
+/* compact launcher: the small User guide button in the sidebar's foot */
+ui-guide[launcher][compact] { display: inline-block; }
+ui-guide[compact] .glg-launch { display: inline-flex; width: auto; min-height: 0; gap: 5px; padding: 4px 2px; white-space: nowrap; border: 0; border-radius: 6px; font-size: inherit; }
+ui-guide[compact] .glg-launch .glg-topic-name { flex: none; }
+ui-guide[compact] .glg-icon { flex: none; }
+@media (pointer: coarse) { ui-guide[compact] .glg-launch { min-height: 44px; } }
+
+/* split: topics left, the article right (the launcher's dialog) */
+ui-guide .glg-split { display: grid; grid-template-columns: minmax(180px, 14rem) minmax(0, 1fr); gap: 20px; min-height: min(60vh, 520px); }
+ui-guide .glg-split .glg-topics { align-self: start; position: sticky; top: 0; padding-inline-end: 12px; border-inline-end: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+ui-guide .glg-split .glg-chev { display: none; }
+ui-guide .glg-split .glg-topic-btn { min-height: 40px; padding: 8px 10px; border-block-end: 0; border-radius: 8px; }
+ui-guide .glg-split .glg-topic-btn[aria-current="true"] { background: color-mix(in srgb, currentColor 10%, transparent); font-weight: 600; }
+ui-guide .glg-split .glg-back { display: none; }
+ui-guide .glg-split .glg-article { min-width: 0; }
+@media (max-width: 640px) {
+  ui-guide .glg-split { display: block; min-height: 0; }
+  ui-guide .glg-split .glg-topics { position: static; padding: 0; border: 0; }
+  ui-guide .glg-split .glg-chev { display: block; }
+  ui-guide .glg-split .glg-topic-btn { border-block-end: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 0; padding: 10px 4px; min-height: 48px; font-weight: inherit; }
+  ui-guide .glg-split .glg-topic-btn[aria-current="true"] { background: none; font-weight: inherit; }
+  ui-guide .glg-split[data-view="list"] .glg-article, ui-guide .glg-split[data-view="article"] .glg-topics { display: none; }
+  ui-guide .glg-split .glg-back { display: inline-flex; }
+}

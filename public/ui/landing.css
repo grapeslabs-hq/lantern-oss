@@ -1,0 +1,56 @@
+/* The landing page's layout; style.css, loaded after it, sets the colors. */
+.ui-landing {
+  box-sizing: border-box; display: grid; gap: 32px 48px; align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  grid-template-areas: "hero signin" "sections signin";
+  width: 100%; max-width: var(--ui-landing-width, 1240px); margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 0;
+}
+.ui-landing-hero { grid-area: hero; min-width: 0; }
+.ui-landing-signin { grid-area: signin; position: sticky; top: var(--ui-landing-sticky-top, 88px); align-self: start; }
+.ui-landing-sections { grid-area: sections; min-width: 0; display: flex; flex-direction: column; gap: 72px; }
+.ui-landing-section { scroll-margin-top: var(--ui-landing-sticky-top, 88px); }
+
+.ui-card {
+  box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 24px;
+  border-radius: 18px; border: 1px solid var(--ui-line, color-mix(in srgb, currentColor 14%, transparent));
+  background: var(--ui-surface, color-mix(in srgb, Canvas 92%, currentColor 8%));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .12);
+}
+.ui-card-title { margin: 0; font-size: 20px; line-height: 1.25; }
+.ui-card-text { margin: 0; font-size: 14.5px; line-height: 1.5; opacity: .8; }
+.ui-card-alt { margin: 4px 0 0; font-size: 14px; text-align: center; }
+.ui-card-alt a { color: var(--ui-accent, LinkText); font-weight: 600; }
+.ui-card-or {
+  display: flex; align-items: center; gap: 10px; font-size: 13px; opacity: .6;
+}
+.ui-card-or::before, .ui-card-or::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .4; }
+
+.ui-btn {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; padding: 10px 18px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--ui-line, color-mix(in srgb, currentColor 22%, transparent));
+  color: inherit; background: none; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none;
+}
+.ui-btn:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.ui-btn-primary {
+  border-color: transparent; color: var(--ui-accent-ink, #fff); background: var(--ui-accent, #6d3bd2);
+}
+.ui-btn-primary:hover { background: color-mix(in srgb, var(--ui-accent, #6d3bd2) 86%, #000); }
+.ui-btn:focus-visible, .ui-card-alt a:focus-visible {
+  outline: 2px solid var(--ui-accent, Highlight); outline-offset: 3px;
+}
+.ui-btn[disabled], .ui-btn[aria-disabled="true"] { opacity: .6; cursor: default; }
+
+@media (max-width: 560px) {
+  /* A phone scrolls a long way: tighter spacing between sections and a card that does not fill the first screen. */
+  .ui-landing { gap: 24px; }
+  .ui-landing-sections { gap: 44px; }
+  .ui-card { padding: 20px; }
+  /* "Create your account" is a link inside a line of text: give the line a 44px tap target. */
+  .ui-card-alt a { display: inline-flex; align-items: center; min-height: 44px; touch-action: manipulation; }
+  .ui-btn { touch-action: manipulation; }
+}
+@media (max-width: 960px) {
+  .ui-landing { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "signin" "sections"; }
+  .ui-landing-signin { position: static; }
+}

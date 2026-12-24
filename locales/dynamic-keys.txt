@@ -1,0 +1,29 @@
+# Keys built at run time (scripts/check-locales.mjs cannot see them in the code).
+# Sections of a Lantern: public/categories.js (name, hint, idea.<n>)
+cat.*
+# Activity lines and their parts: public/app.js eventText()
+event.*
+# Landing page blocks rendered in loops: server/views.js landingPage()
+landing.faq.*
+landing.questions.*
+landing.how.*
+landing.rhythm.*
+landing.security.*
+# The top bar's section links: server/views.js SECTIONS
+landing.nav.*
+# Sign-in errors by code: server/app.js finishSignIn()
+signin.error.*
+# The link-preview card's words: tools/og-images.sh
+og.card.*
+# Progress lines and upload errors of a file: public/entry-files.js step(), upload()
+files.sealing
+files.uploading
+files.downloading
+files.opening
+files.changed
+files.upload_failed
+# File errors by code: server/app.js FILE_ERRORS
+api.file_too_large
+api.storage_quota
+api.files_unavailable
+api.file_missing

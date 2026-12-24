@@ -1,0 +1,5 @@
+# HTTPS in front of Lantern. scripts/setup-server.sh writes this to /etc/caddy/Caddyfile with your domain.
+DOMAIN {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:PORT
+}

@@ -1,0 +1,21 @@
+/* Styles of <ui-sidebar-foot>. */
+ui-sidebar-foot { display: block; }
+ui-sidebar-foot .sbf { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 4px; }
+ui-sidebar-foot .sbf-about, ui-sidebar-foot .sbf-theme, ui-sidebar-foot .sbf-guide {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: inherit; opacity: .8;
+  text-decoration: none; background: none; border: 0; border-radius: 6px; cursor: pointer; font: inherit; touch-action: manipulation;
+}
+/* About and Settings share one grid: a 20px icon box starting 8px in, the label 10px after it (ui-settings' own row has 12px
+   of padding: it is brought to the same 8px so the two icons and the two labels line up). */
+ui-sidebar-foot .sbf-about { grid-column: 1; grid-row: 1; gap: 10px; min-height: 40px; padding-block: 8px; padding-inline: 8px 4px; font-size: .875rem; }
+ui-sidebar-foot .sbf-ic { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; }
+ui-sidebar-foot .sbf-settings { grid-column: 1; grid-row: 2; font-size: .875rem; }
+ui-sidebar-foot .sbf-settings .gls-btn { padding-inline: 8px 4px; border-radius: 6px; }
+ui-sidebar-foot .sbf-guide { grid-column: 2; grid-row: 1; justify-self: end; font-size: .6875rem; }
+ui-sidebar-foot .sbf-theme { grid-column: 2; grid-row: 2; justify-self: end; padding: 6px; }
+ui-sidebar-foot .sbf-about:hover, ui-sidebar-foot .sbf-theme:hover, ui-sidebar-foot .sbf-guide:hover { opacity: 1; background: color-mix(in srgb, currentColor 8%, transparent); }
+ui-sidebar-foot .sbf-about:focus-visible, ui-sidebar-foot .sbf-theme:focus-visible { outline: 2px solid var(--ui-accent, currentColor); outline-offset: 2px; }
+@media (pointer: coarse) {
+  ui-sidebar-foot .sbf-about, ui-sidebar-foot .sbf-theme { min-height: 44px; }
+  ui-sidebar-foot .sbf-theme { min-width: 44px; justify-content: center; }
+}

@@ -1,0 +1,11 @@
+/* Styles of the error page. */
+:root { color-scheme: light dark; }
+.ui-error-page { min-height: 100vh; min-height: 100dvh; margin: 0; display: flex; flex-direction: column; }
+.ui-error { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .25rem; padding: 3rem 1.5rem; text-align: center; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.ui-error h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.2; }
+.ui-error p { margin: .25rem 0; max-width: 36rem; line-height: 1.5; }
+.ui-error a { color: var(--ui-accent, LinkText); font-weight: 600; }
+.ui-error a:focus-visible { outline: 2px solid var(--ui-accent, Highlight); outline-offset: 3px; border-radius: 2px; }
+/* On a touch screen the way out is a 44px tap target, not a line of text. */
+@media (pointer: coarse) { .ui-error a { display: inline-block; padding: 12px 10px; touch-action: manipulation; } }
