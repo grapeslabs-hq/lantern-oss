@@ -7,7 +7,7 @@ What changes in Lantern, in plain words. To update, run `git pull && sudo ./scri
 
 ### Security
 
-- A request body is now at most 256 KB (16 KB for a form). A larger one is read to its end and thrown away, so that a
+- A request body is now at most 256 KB (16 KB for a form; file uploads have their own limit). A larger one is read to its end and thrown away, so that a
   connection the web server reuses is not left stuck.
 - A body that does not arrive in time is now written to the log.
 
@@ -34,5 +34,7 @@ What changes in Lantern, in plain words. To update, run `git pull && sudo ./scri
 ### If you roll back
 
 `sudo ./scripts/deploy.sh --rollback` works, and your data opens. A passphrase chosen **after** this update is kept
-in a simplified form, so on the older version type it in small letters, without accents, with one space between words,
-also where it had hyphens, dots, commas or underscores. The recovery code works as before.
+in a simplified form, so on the older version type it in small letters, without accents (ß as ss, ø as o, ł as l),
+with one space between words, also where it had hyphens, dots, commas or underscores. The recovery code works as
+before, and with a Hindi passphrase it is the easiest way in: some words are kept slightly differently from how they
+are written.
