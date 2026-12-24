@@ -103,23 +103,8 @@ test('API errors are Problem Details that keep Lantern\'s error and message (wha
   } finally { await t.close() }
 })
 
-test('a signed-in person with no Lantern yet is told who they are signed in as and can sign out to use another account; a passphrase is at least 5 words and 22 characters', async () => {
+test('a signed-in person with no Lantern yet is told who they are signed in as and can sign out to use another account', async () => {
   const src = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')
-  assert.match(src, /const MIN_WORDS = 5\n/)
-  assert.match(src, /const MIN_CHARS = 22\n/)
-  // the rule itself, run on its own: several words AND enough characters, spaces between the words
-  const rule = /const MIN_WORDS[^]*?const passphraseOk = [^\n]*\n/.exec(src)[0]
-  const ok = new Function(`${rule}; return passphraseOk`)()
-  assert.equal(ok('hunter2'), false, 'one password')
-  assert.equal(ok('correcthorsebatterystaplecorrect'), false, 'long but one word')
-  assert.equal(ok('a b c d e'), false, 'five words but too short')
-  assert.equal(ok('river lantern maple coffee'), false, 'four words, enough characters')
-  assert.equal(ok('river lantern maple coffee sunrise'), true)
-  assert.equal(ok('  river   lantern maple coffee sunrise  '), true, 'extra spaces do not count as words')
-  assert.equal(ok('रात दीपक नदी सुबह चाय बारिश'), true, 'other scripts')
-  // both places that choose a passphrase use it, and the old character-only check is gone
-  assert.equal((src.match(/passphraseOk\(pass\.value\)/g) || []).length, 2)
-  assert.doesNotMatch(src, /MIN_PASSPHRASE/)
   // the first screen (public/app.js viewSetup) has the note and a POST /logout form carrying the CSRF token
   const setup = /function viewSetup\(\) \{[^]*?\n\}\n/.exec(src)[0]
   assert.match(setup, /t\('setup\.signed_in', \{ name: [^}]*email: [^}]*\}\)/)
@@ -132,10 +117,6 @@ test('a signed-in person with no Lantern yet is told who they are signed in as a
     assert.match(m['setup.signed_in'], /\{name\}/, code)
     assert.match(m['setup.signed_in'], /\{email\}/, code)
     assert.ok(m['setup.switch_account'], code)
-    assert.match(m['setup.pass.hint'], /\{words\}/, code)
-    assert.match(m['setup.pass.hint'], /\{count\}/, code)
-    assert.match(m['setup.pass.too_short'], /\{words\}[^]*\{count\}|\{count\}[^]*\{words\}/, code)
-    assert.match(m['setup.pass.placeholder'], /\{words\}/, code)
   }
   // and the form works: the session ends
   const t = await start()
@@ -148,25 +129,26 @@ test('a signed-in person with no Lantern yet is told who they are signed in as a
   } finally { await t.close() }
 })
 
-test('creating a Lantern is four short steps: a welcome, the passphrase, the check-in rhythm and the recovery code, in every language', () => {
+test('creating a Lantern is four short steps: a welcome, the passphrase, the check-in rhythm and the two keys, in every language', () => {
   const src = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')
   const setup = /function viewSetup\(\) \{[^]*?\n\}\n/.exec(src)[0]
-  const recovery = /function viewRecovery\([^)]*\) \{[^]*?\n\}\n/.exec(src)[0]
+  const recovery = /function viewKeys\([^)]*\) \{[^]*?\n\}\n/.exec(src)[0]
   // the steps, in order, each with its progress header; the last one is the recovery code
   assert.match(src, /const SETUP_STEPS = 4\n/)
   for (const n of [1, 2, 3]) assert.match(setup, new RegExp(`stepHead\\(${n}\\)`), `step ${n}`)
   assert.match(recovery, /stepHead\(SETUP_STEPS\)/)
-  // the recovery code says who it is for, what it is for, where to keep it, and that it is shown once
-  for (const k of ['recovery.who.title', 'recovery.what.title', 'recovery.where', 'recovery.once']) assert.match(recovery, new RegExp(`t\\('${k.replaceAll('.', '\\.')}'\\)`), k)
+  // the passphrase is shown once more beside the recovery code, each with what it is for, where to keep them and whom they
+  // are for, and that the code is shown once
+  assert.match(recovery, /t\('setup\.pass\.label'\), pass,/)
+  for (const k of ['keys.pass', 'keys.code', 'keys.where', 'recovery.once']) assert.match(recovery, new RegExp(`t\\('${k.replaceAll('.', '\\.')}'\\)`), k)
   // the welcome names the person (first name only, never an email address), shows what a Lantern holds and a way to begin
   assert.match(setup, /includes\('@'\)/)
   assert.match(setup, /CATEGORIES\.map/)
   assert.match(setup, /t\('setup\.begin'\)/)
   // nothing is sent to the server before the last step: the keys are made here, the passphrase is forgotten after
   assert.doesNotMatch(setup, /api\(/)
-  assert.match(setup, /draft\.pass = draft\.again = ''/)
-  // the passphrase can be shown, its length is judged in words, and the rhythm shows what each period means with the real defaults
-  assert.match(setup, /t\('setup\.pass\.show'\)/)
+  assert.match(setup, /draft\.pass = draft\.words = draft\.chosen = ''/)
+  // the rhythm shows what each period means with the real defaults
   assert.match(setup, /S\.me\.defaults\.grace/)
   assert.match(setup, /S\.me\.defaults\.wait/)
   assert.match(setup, /S\.me\.choices\.checkin/)
@@ -175,8 +157,6 @@ test('creating a Lantern is four short steps: a welcome, the passphrase, the che
   assert.doesNotMatch(setup, /class: 'sr-only' \}, t\('setup\.rhythm\.label/, 'the question above the choices is visible')
   // fields a phone fills well: 16 px comes from the stylesheet, the keyboard hints from here
   assert.match(setup, /autocomplete: 'name'/)
-  assert.match(setup, /autocomplete: 'new-password'/)
-  assert.match(setup, /enterkeyhint: 'done'/)
   // no inline handlers or styles: the page's policy allows scripts and styles from the app only
   assert.doesNotMatch(setup, /style: |\bonclick="|innerHTML/)
   const keys = [...new Set([...setup.matchAll(/t\('(setup\.[a-z_.]+)'/g)].map((m) => m[1]))]
@@ -186,8 +166,57 @@ test('creating a Lantern is four short steps: a welcome, the passphrase, the che
     for (const k of keys) assert.ok(m[k], `${code} has ${k}`)
     assert.match(m['setup.step'], /\{n\}[^]*\{total\}/, code)
     assert.match(m['setup.welcome.title'], /\{name\}/, code)
-    for (const ph of ['haveWords', 'words', 'have', 'count']) assert.match(m['setup.meter.short'], new RegExp(`\\{${ph}\\}`), `${code} ${ph}`)
   }
+})
+
+test('a passphrase is suggested, or written once and visible, wherever one is chosen; unlocking can show what is typed', async () => {
+  const src = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')
+  const choose = /async function choosePassphrase\([^]*?\n\}\n/.exec(src)[0]
+  // creating a Lantern and changing the passphrase use the same choice
+  assert.equal((src.match(/await choosePassphrase\(/g) || []).length, 2)
+  // one field, shown as text, and never corrected, capitalised or sent to a spelling service
+  assert.equal((choose.match(/passInput\(/g) || []).length, 1)
+  assert.match(choose, /type: 'text', autocomplete: 'new-password'/)
+  assert.match(src, /const passInput = [^\n]*autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false'/)
+  // no words to suggest from (the list did not load): people write their own
+  assert.match(choose, /if \(!list\.length\) draft\.own = true/)
+  // a new passphrase from Settings is not shown again: suggested words are confirmed as kept
+  // and one's own, if it was hidden while typing, is shown before it is saved
+  const change = /async function viewNewPassphrase\([^]*?\n\}\n/.exec(src)[0]
+  assert.match(change, /suggested && !kept\.checked/)
+  assert.match(change, /reread: true/)
+  assert.match(choose, /reread && reveal\(\)/)
+  // the list has a time limit, without what Safari 15 lacks: there the setup would be an empty page
+  assert.doesNotMatch(src, /AbortSignal\.timeout\(/)
+  // other words, another Copy: "Copied" was about the words before
+  assert.match(choose, /copy\.replaceWith\(fresh\)/)
+  const unlock = /function viewUnlock\([^]*?\n\}\n/.exec(src)[0]
+  // hidden, but for Hindi: macOS lets only Latin keyboards write in a hidden field
+  assert.match(unlock, /passInput\(\{ type: lang === 'hi' \? 'text' : 'password', autocomplete: 'current-password'/)
+  assert.match(unlock, /showToggle\(input\)/)
+  // while it opens, the form's own button says so, not the Show beside the field
+  assert.match(unlock, /const button = form\.querySelector\('\.button\.big'\)/)
+  const keys = [...new Set([...src.matchAll(/t\('((?:keys|newpass|setup\.(?:words|own|pass|meter))\.[a-z_.]+)'/g)].map((m) => m[1]))]
+  assert.ok(keys.length > 20, `${keys.length} texts`)
+  for (const code of CODES) {
+    const m = locale(code)
+    for (const k of keys) assert.ok(m[k], `${code} has ${k}`)
+    // what the unlock screen says names the button as it is labelled
+    assert.ok(m['unlock.pass.wrong'].includes(m['setup.pass.show']), code)
+  }
+})
+
+test('the page loads the words of its own language', async () => {
+  const app = await start()
+  try {
+    for (const code of CODES) {
+      const r = await app.req(`/words/${code}.txt`)
+      assert.equal(r.status, 200, code)
+      assert.match(r.headers.get('content-type'), /^text\/plain; charset=utf-8$/)
+      assert.equal(await r.text(), fs.readFileSync(new URL(`../public/words/${code}.txt`, import.meta.url), 'utf8'))
+    }
+    assert.equal((await app.req('/words/xx.txt')).status, 404)
+  } finally { await app.close() }
 })
 
 test('key cards are explained: on the People page, on the card screen and on the printed card, in every language', () => {

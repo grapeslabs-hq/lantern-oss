@@ -12,8 +12,8 @@ Lantern n’est pas un testament et ne le remplace pas. C’en est le compagnon 
 ## Pour commencer {#start}
 
 1. Crée un compte ou connecte-toi (le premier compte d’un serveur demande le code d’installation), puis choisis **Commençons**.
-2. Saisis ton nom et une phrase secrète d’au moins 5 mots et 22 caractères, choisis à quelle fréquence Lantern prend de tes nouvelles, puis choisis **Créer mon Lantern**.
-3. Ton code de récupération s’affiche une seule fois. Range-le avec tes papiers importants, coche la case et choisis **Continuer**.
+2. Saisis ton nom et prends les cinq mots que Lantern te propose comme phrase secrète, ou écris la tienne : au moins 5 mots et 22 caractères, ou un mot de passe de ton gestionnaire. Choisis ensuite à quelle fréquence Lantern prend de tes nouvelles, puis choisis **Créer mon Lantern**.
+3. Ta phrase secrète et ton code de récupération s’affichent ensemble. Le code de récupération ne s’affiche qu’une seule fois. Note les deux, range-les avec tes papiers importants, coche la case et choisis **Continuer**.
 4. Dans **Sections**, ajoute une première note aux sections qui comptent pour toi. Quelques-unes suffisent.
 5. Dans **Proches**, ajoute qui reçoit ton Lantern et donne à chacun sa carte-clé, puis vérifie tout dans **Vérifier** et choisis **Terminer la configuration**. Tu peux partir à tout moment avec **Terminer plus tard** et revenir.
 

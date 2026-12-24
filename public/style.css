@@ -207,6 +207,18 @@ ui-dialog .panel h3 { margin-block: 0 .5rem; font-size: 1.15rem; }
 .code-block { margin: 1.2rem 0; padding: 1.1rem 1.2rem; border: 2px dashed var(--brass); border-radius: var(--radius); background: var(--card); text-align: center; }
 .code-block figcaption { color: var(--muted); font-size: .9rem; margin-block-end: .4rem; }
 .code { display: block; font-size: clamp(1.05rem, 3.2vw, 1.5rem); letter-spacing: .06em; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+/* a passphrase as words: the suggestion, and once more beside the recovery code */
+.words { display: block; font: 600 clamp(1.35rem, 5vw, 2rem)/1.35 var(--serif); word-spacing: .18em; text-wrap: balance; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.words:focus { outline: none; }
+.field .code-block { margin: 0; }
+.code-block .actions { justify-content: center; margin-block-start: .9rem; }
+.panel.two-keys { display: grid; padding: 0; }
+.two-keys > div { padding: 1rem clamp(1rem, 4vw, 1.4rem); }
+.two-keys > div + div { border-block-start: 1px solid var(--line); }
+.two-keys h2 { font: 600 1rem/1.4 var(--sans); margin: 0 0 .2rem; }
+.two-keys p { margin: 0; }
+.two-keys .words { font-size: clamp(1.2rem, 4.5vw, 1.5rem); }
+.two-keys .code { font-size: clamp(.95rem, 3.4vw, 1.25rem); letter-spacing: .03em; }
 .progress-row { display: flex; align-items: center; gap: .8rem; color: var(--muted); margin-block: 1.4rem .6rem; }
 progress { flex: 1; height: .6rem; accent-color: var(--flame); }
 .sections { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
@@ -400,12 +412,12 @@ fieldset.files { min-width: 0; gap: .7rem; }
 .trust { margin-block: 1rem 0; }
 .label-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .show-pass { font-weight: 600; }
-.meter-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
+.meter-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; }
 .meter-bars span { height: .4rem; border-radius: 999px; background: var(--line); }
-.meter-bars[data-level="1"] span:nth-child(-n+1) { background: var(--warn); }
-.meter-bars[data-level="2"] span:nth-child(-n+2) { background: var(--flame); }
-.meter-bars[data-level="3"] span { background: var(--ok); }
+.meter-bars .on { background: var(--flame); }
+.meter-bars.full span { background: var(--ok); }
 .hint.good { color: var(--ok); }
+.hint.bad { color: var(--error); }
 .why { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: .2rem 1rem; }
 .why summary { cursor: pointer; font-weight: 600; padding-block: .6rem; }
 .why p { margin: 0 0 .8rem; color: var(--muted); }

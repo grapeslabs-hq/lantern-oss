@@ -12,8 +12,8 @@ Lantern is not a will and does not replace one. It is the practical companion to
 ## Getting started {#start}
 
 1. Create an account or sign in (the first account on a server needs the setup code), and choose **Let's begin**.
-2. Enter your name and a passphrase of at least 5 words and 22 characters, then choose how often Lantern checks in with you and choose **Create my Lantern**.
-3. Your recovery code is shown once. Keep it with your important papers, tick the box and choose **Continue**.
+2. Enter your name and take the five words Lantern suggests as your passphrase, or write your own: at least 5 words and 22 characters, or a password from your password manager. Then choose how often Lantern checks in with you and choose **Create my Lantern**.
+3. Your passphrase and your recovery code are shown together. The recovery code is shown only once. Write both down and keep them with your important papers, tick the box and choose **Continue**.
 4. In **Sections**, add a first entry to the sections that matter to you. A few are enough.
 5. In **People**, add who receives your Lantern and give each their key card, then check everything in **Review** and choose **Finish setup**. You can leave at any point with **Finish later** and come back.
 

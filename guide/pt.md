@@ -12,8 +12,8 @@ O Lantern não é um testamento e não o substitui. É o complemento prático de
 ## Primeiros passos {#start}
 
 1. Crie uma conta ou entre (a primeira conta de um servidor precisa do código de instalação) e escolha **Vamos começar**.
-2. Digite seu nome e uma frase secreta de pelo menos 5 palavras e 22 caracteres, escolha com que frequência o Lantern vai perguntar como você está e escolha **Criar meu Lantern**.
-3. Seu código de recuperação aparece uma única vez. Guarde-o junto dos seus papéis importantes, marque a caixa e escolha **Continuar**.
+2. Digite seu nome e use como frase secreta as cinco palavras que o Lantern sugere, ou escreva a sua: pelo menos 5 palavras e 22 caracteres, ou uma senha do seu gerenciador de senhas. Depois escolha com que frequência o Lantern vai perguntar como você está e escolha **Criar meu Lantern**.
+3. Sua frase secreta e seu código de recuperação aparecem juntos. O código de recuperação aparece uma única vez. Anote os dois, guarde-os com seus papéis importantes, marque a caixa e escolha **Continuar**.
 4. Em **Seções**, adicione uma primeira anotação nas seções que importam para você. Algumas bastam.
 5. Em **Pessoas**, adicione quem recebe seu Lantern e dê a cada uma o seu cartão-chave; depois confira tudo em **Revisar** e escolha **Concluir a configuração**. Você pode sair a qualquer momento com **Terminar depois** e voltar.
 

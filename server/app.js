@@ -22,6 +22,9 @@ const STATIC = Object.fromEntries([
   ['style.css', 'text/css'], ['app.js', 'text/javascript'], ['crypto.js', 'text/javascript'], ['categories.js', 'text/javascript'],
   ['entry-files.js', 'text/javascript'], ['file-crypto.js', 'text/javascript'], ['file-types.js', 'text/javascript'], ['file-worker.js', 'text/javascript'],
   ['sha256.js', 'text/javascript'], ['theme.js', 'text/javascript'], ['lang.js', 'text/javascript'], ['tz.js', 'text/javascript'],
+  ['passphrase.js', 'text/javascript'],
+  // the words a passphrase is suggested from, one list per language (public/passphrase.js)
+  ...CODES.map((code) => [`words/${code}.txt`, 'text/plain']),
   ['lantern.svg', 'image/svg+xml'], ['apple-touch-icon.png', 'image/png'],
   ...['i18n', 'account-menu', 'topbar', 'footer', 'dialog', 'settings', 'guide', 'sidebar-foot', 'error'].map((n) => [`ui/${n}.js`, 'text/javascript']),
   ...['landing', 'account-menu', 'topbar', 'footer', 'dialog', 'settings', 'guide', 'sidebar-foot', 'error'].map((n) => [`ui/${n}.css`, 'text/css']),
@@ -137,7 +140,7 @@ export function createApp({ db, mailer, config, session: cookies, scheduler, sto
     return sendProblem(res, status, undefined, undefined, { headers: { 'Content-Language': currentLanguage() } })
   }
 
-  /** The request's body as text; null when it is too large, too slow or cut off. */
+  /** The request's body as text; null when it is larger than `max`, cut off, or not all here within `bodyMs`. */
   async function readBody(req, max = MAX_BODY) {
     const chunks = []
     let size = 0

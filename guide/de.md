@@ -12,8 +12,8 @@ Lantern ist kein Testament und ersetzt keins. Es ist die praktische Ergänzung d
 ## Los geht’s {#start}
 
 1. Erstelle ein Konto oder melde dich an (das erste Konto auf einem Server braucht den Einrichtungscode) und wähle **Los geht’s**.
-2. Gib deinen Namen und eine Passphrase mit mindestens 5 Wörtern und 22 Zeichen ein, wähle, wie oft Lantern sich bei dir meldet, und wähle **Mein Lantern erstellen**.
-3. Dein Wiederherstellungscode wird nur einmal angezeigt. Bewahre ihn bei deinen wichtigen Papieren auf, setze den Haken und wähle **Weiter**.
+2. Gib deinen Namen ein und nimm die fünf Wörter, die Lantern vorschlägt, als Passphrase, oder schreib eine eigene: mindestens 5 Wörter und 22 Zeichen oder ein Passwort aus deinem Passwortmanager. Wähle dann, wie oft Lantern sich bei dir meldet, und wähle **Mein Lantern erstellen**.
+3. Deine Passphrase und dein Wiederherstellungscode werden zusammen angezeigt. Den Wiederherstellungscode siehst du nur dieses eine Mal. Schreib beide auf, bewahre sie bei deinen wichtigen Papieren auf, setze den Haken und wähle **Weiter**.
 4. Füge unter **Bereiche** einen ersten Eintrag zu den Bereichen hinzu, die dir wichtig sind. Ein paar genügen.
 5. Füge unter **Menschen** hinzu, wer dein Lantern erhält, und gib jedem seine Schlüsselkarte; prüfe dann alles unter **Prüfen** und wähle **Einrichtung abschließen**. Mit **Später fertigstellen** kannst du jederzeit aufhören und wiederkommen.
 
